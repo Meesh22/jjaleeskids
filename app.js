@@ -216,7 +216,7 @@
       version:2,savedAt:0,currentDay:1,groups:['رواد الحكايات','أصدقاء الكتب','مستكشفو الصفحات','فرسان الكلمات'].map((name,i)=>({id:`group-${i+1}`,name,members:[],scores:blankScores()})),
       days:Object.fromEntries(DAY_TITLES.map((title,i)=>[i+1,{title,note:''}])),
       games:GAMES.map(({id,title,desc,duration,points})=>({id,title,desc,duration,points})),
-      ...Object.fromEntries(Object.entries(BANKS).map(([k,b])=>[k,(Array.isArray(SEED[k])&&SEED[k].length?SEED[k]:b.defaults).map((entry,i)=>({...entry,id:`${k}-${i+1}`}))])),
+      ...Object.fromEntries(Object.entries(BANKS).map(([k,b])=>[k,(Array.isArray(SEED[k])&&SEED[k].length?SEED[k]:b.defaults).map((entry,i)=>({...entry,level:seedLevel(entry.level),id:`${k}-${i+1}`}))])),
       strategy:'difficulty',times:[125,100,75],counts:[1,2,3],
       questions:(Array.isArray(SEED.questions)?SEED.questions:[]).map((text,i)=>({id:`q-${i+1}`,text})),
       story:clean(SEED.story,12000),history:[],customGames:[],dataVersion:Number(SEED.version)||0,
@@ -259,7 +259,7 @@
       const seen=new Set();
       out[k]=raw[k].slice(0,200).filter(v=>v!=null).map(v=>{
         let id=clean(v.id)||uid(); if(seen.has(id)) id=uid(); seen.add(id);
-        const item={id,level:OLD_LEVELS.includes(v.level)?v.level:'easy',...Object.fromEntries(b.fields.map(([key])=>[key,clean(typeof v==='string'?v:v[key],key==='text'?4000:250)]))};
+        const item={id,level:seedLevel(v.level),...Object.fromEntries(b.fields.map(([key])=>[key,clean(typeof v==='string'?v:v[key],key==='text'?4000:250)]))};
         return validBank(k,item)?item:null;
       }).filter(Boolean);
     });
@@ -269,7 +269,7 @@
         const have=new Set(out[k].map(v=>v[key]));
         (SEED[k]||[]).forEach((v,i)=>{
           if(have.has(v[key])) return;
-          const item={id:`${k}-s${i+1}`,level:OLD_LEVELS.includes(v.level)?v.level:'easy',...Object.fromEntries(b.fields.map(([f])=>[f,clean(v[f],f==='text'?4000:250)]))};
+          const item={id:`${k}-s${i+1}`,level:seedLevel(v.level),...Object.fromEntries(b.fields.map(([f])=>[f,clean(v[f],f==='text'?4000:250)]))};
           if(validBank(k,item)) {out[k].push(item);have.add(v[key]);}
         });
       });
@@ -285,6 +285,7 @@
     if(Array.isArray(raw.history)) out.history=raw.history.slice(0,300).filter(x=>x?.groupId && Number.isFinite(Number(x.delta))).map(x=>({id:clean(x.id)||uid(),groupId:clean(x.groupId),key:POINT_KEYS.includes(x.key)?x.key:'interactive',delta:clamp(x.delta,-999999,999999,0),reason:clean(x.reason,160),at:clamp(x.at,0,Number.MAX_SAFE_INTEGER,0)}));
     return out;
   }
+  const seedLevel = v => OLD_LEVELS[Number(v)-1] || (OLD_LEVELS.includes(v) ? v : 'easy');
   function validBank(k,v) {
     if(k==='words') return /^[\p{Script=Arabic}\p{Mark}]{2,20}$/u.test(v.word) && letters(v.word).length>=2;
     if(k==='sentences') return v.text.length>0 && words(v.text).length>=2 && words(v.text).length<=24;
