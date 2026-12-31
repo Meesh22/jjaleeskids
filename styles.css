@@ -185,7 +185,7 @@ a {color:inherit}
 .step {position:relative;padding:1.1rem;text-align:start;color:var(--green)}
 .step h2 {font-size:1.15rem;margin:.25rem 0}
 .step-no {position:absolute;inset-inline-end:1rem;inset-block-start:.9rem;color:#775a29;font-size:1.08rem;font-weight:800}
-.days {display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:.45rem;margin:1rem 0}
+.days {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.45rem;margin:1rem 0}
 .day {border:1px solid var(--line);background:white;border-radius:10px;min-height:43px;font-weight:800;color:var(--green)}
 .day:is(:hover,[aria-pressed=true]) {background:var(--green);color:white;border-color:var(--green)}
 .day-detail {display:flex;align-items:center;gap:.85rem;padding:.75rem;border:1px solid #dbe6d7;border-radius:13px;background:#f2f6ed}
@@ -432,4 +432,60 @@ dialog > .notice {position:absolute;z-index:4;bottom:.5rem;opacity:.98}
 }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after {animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+
+/* ===== فرسان القراءة: بطاقة البرنامج، أعمدة النتائج، الاحتفال ===== */
+.program-table {display:grid;margin-top:.65rem;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.program-table > div {display:grid;grid-template-columns:minmax(7.5rem,13rem) minmax(0,1fr);gap:.2rem 1rem;padding:.6rem .85rem;border-top:1px solid var(--line);background:var(--surface)}
+.program-table > div:first-child {border-top:0}
+.program-table > div:nth-child(even) {background:#fbf8ef}
+.program-table dt {font-weight:800;color:var(--green);font-size:.86rem}
+.program-table dd {color:var(--text-main);font-size:.9rem;line-height:1.65}
+.break-note {margin-top:.6rem}
+.chart-wrap {margin-top:.9rem}
+.chart {display:flex;align-items:flex-end;gap:clamp(.45rem,2vw,1.15rem);height:clamp(210px,32vh,290px);padding:.35rem .15rem 0;border-bottom:2px solid var(--line)}
+.chart-col {flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:.3rem}
+.chart-total {font-weight:800;color:var(--green);font-size:clamp(.78rem,1.6vw,1rem);font-variant-numeric:tabular-nums}
+.chart-stack {width:min(100%,76px);display:flex;flex-direction:column;justify-content:flex-end;border-radius:9px 9px 0 0;overflow:hidden;box-shadow:0 6px 16px rgba(23,62,52,.13)}
+.chart-seg {display:flex;align-items:center;justify-content:center;color:#fff;font-size:.7rem;font-weight:800;min-height:0;overflow:hidden;line-height:1}
+.seg-interactive {background:#1E645C}
+.seg-reading {background:#B4563F}
+.seg-individual {background:#D2A754}
+.seg-achievement {background:#8FA89A}
+.chart-name {display:flex;flex-direction:column;align-items:center;gap:.18rem;margin-top:.35rem;text-align:center;font-size:.79rem;font-weight:700;color:var(--green);max-width:100%;overflow-wrap:anywhere}
+.chart-rank {width:21px;height:21px;border-radius:50%;background:#f4ecd7;color:#654d1d;display:grid;place-items:center;font-size:.71rem;font-weight:800}
+.chart-legend {display:flex;flex-wrap:wrap;gap:.35rem 1rem;margin-top:.9rem;list-style:none;font-size:.79rem;color:var(--text-muted)}
+.chart-legend li {display:flex;align-items:center;gap:.32rem}
+.dot {width:11px;height:11px;border-radius:3px;display:inline-block;flex:none}
+.dot-interactive {background:#1E645C}
+.dot-reading {background:#B4563F}
+.dot-individual {background:#D2A754}
+.dot-achievement {background:#8FA89A}
+.results-table {width:100%;border-collapse:collapse;margin-top:1rem;font-size:.83rem}
+.results-table th,.results-table td {border:1px solid var(--line);padding:.4rem .45rem;text-align:center;font-variant-numeric:tabular-nums}
+.results-table thead th {background:#f6f3e9;color:var(--green);font-weight:800;font-size:.76rem}
+.results-table tbody th {text-align:start;color:var(--green);font-weight:700}
+.record-line {display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.55rem .7rem;border:1px solid var(--line);border-radius:11px;background:#fff;font-size:.86rem}
+.record-line strong {color:var(--green);font-weight:700}
+.celebrate {position:fixed;inset:0;z-index:70;pointer-events:none;overflow:hidden;display:grid;place-items:center}
+.celebrate-card {display:grid;gap:.1rem;justify-items:center;padding:.9rem 1.5rem;border-radius:18px;background:rgba(20,55,46,.95);color:#fff;box-shadow:0 18px 50px rgba(11,34,28,.45);animation:celebrate-pop .45s cubic-bezier(.2,1.4,.4,1) both}
+.celebrate-card strong {font-size:1.12rem}
+.celebrate-card > span:last-child {font-size:.85rem;color:#f2e3bb}
+.celebrate-stars {letter-spacing:.4em;color:#E9C97E;font-size:.92rem}
+.confetti {position:absolute;top:-14px;left:var(--x);width:8px;height:14px;border-radius:2px;background:var(--c);opacity:0;animation:confetti-fall var(--dur) ease-in var(--delay) forwards}
+@keyframes confetti-fall {0% {opacity:1;transform:translate(0,0) rotate(0)} 100% {opacity:0;transform:translate(var(--dx),92vh) rotate(var(--rot))}}
+@keyframes celebrate-pop {from {opacity:0;transform:scale(.72) translateY(10px)} to {opacity:1;transform:scale(1) translateY(0)}}
+@media (max-width:670px) {
+  .program-table > div {grid-template-columns:1fr;gap:.1rem;padding:.52rem .62rem}
+  .program-table dt {font-size:.79rem}
+  .program-table dd {font-size:.83rem}
+  .chart {height:clamp(180px,30vh,230px);gap:.35rem}
+  .chart-stack {width:min(100%,52px)}
+  .chart-seg {font-size:.6rem}
+  .chart-name {font-size:.68rem}
+  .chart-legend {font-size:.72rem;gap:.3rem .7rem}
+  .results-table {font-size:.72rem}
+  .results-table th,.results-table td {padding:.3rem .25rem}
+  .celebrate-card {padding:.75rem 1.1rem}
+  .celebrate-card strong {font-size:1rem}
 }

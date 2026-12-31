@@ -1,6 +1,9 @@
 (() => {
   'use strict';
 
+  const BRAND = 'فرسان القراءة';
+  const SEED = window.FIRSAAN_DATA || {};
+
   const DAY_TITLES = [
     'البداية الحلوة',
     'أصدقاء الكتاب',
@@ -8,11 +11,29 @@
     'فرسان الكلمات',
     'مستكشفو الصفحات',
     'لغز الشخصية',
-    'حكاية قصيرة',
-    'تحدّي القراءة',
     'نؤلّف حكاية',
-    'مكتبة الفريق',
     'يوم التتويج'
+  ];
+
+  /* جدول البرنامج كما ورد في بطاقة التعريف: أسبوعان، ٤ أيام حضورية و٤ عن بُعد. */
+  const SCHEDULE = [
+    {week:'الأسبوع الأول', day:'الأحد', mode:'حضوري'},
+    {week:'الأسبوع الأول', day:'الاثنين', mode:'عن بُعد'},
+    {week:'الأسبوع الأول', day:'الثلاثاء', mode:'عن بُعد'},
+    {week:'الأسبوع الأول', day:'الأربعاء', mode:'حضوري'},
+    {week:'الأسبوع الثاني', day:'الأحد', mode:'حضوري'},
+    {week:'الأسبوع الثاني', day:'الاثنين', mode:'عن بُعد'},
+    {week:'الأسبوع الثاني', day:'الثلاثاء', mode:'عن بُعد'},
+    {week:'الأسبوع الثاني', day:'الأربعاء', mode:'حضوري'}
+  ];
+
+  const PROGRAM = [
+    ['الفئة المستهدفة','طلاب المرحلة الابتدائية، من الصف الثالث الابتدائي إلى الصف السادس الابتدائي.'],
+    ['مدة البرنامج','أسبوعان بواقع ثمانية أيام: أربعة أيام حضورية وأربعة أيام عن بُعد.'],
+    ['تاريخ البداية','الأسبوع الأول يبدأ يوم الأحد ٨-٩، والأسبوع الثاني يبدأ يوم الأحد ١٦-٨.'],
+    ['توزيع الأيام','حضوريًا: الأحد والأربعاء من كل أسبوع (٤ أيام). عن بُعد: الاثنين والثلاثاء من كل أسبوع عبر الواتساب. وبين الأسبوعين: الخميس والجمعة والسبت (٧ أيام).'],
+    ['فترة اللقاء الحضوري','من الساعة ٤:٠٠ إلى الساعة ٥:٠٠ مساءً.'],
+    ['المقر','جمعية التنمية الأهلية بالمريديسية.']
   ];
 
   const DEFAULT_SENTENCES = [
@@ -23,7 +44,7 @@
     { text: 'الطفل القارئ يحب الحكايات الجميلة', level: 'medium' },
     { text: 'في المكتبة نقرأ قصصاً ممتعة كل يوم', level: 'medium' },
     { text: 'أصدقاء القراءة يتشاركون القصص الجميلة', level: 'medium' },
-    { text: 'نادي الطفل القارئ مكان ممتع للجميع', level: 'medium' },
+    { text: 'فرسان القراءة مكان ممتع للجميع', level: 'medium' },
     { text: 'عندما نفتح كتاباً جديداً نكتشف عالماً مليئاً بالمغامرات', level: 'hard' },
     { text: 'كل حكاية جميلة تبدأ بفكرة صغيرة ثم تكبر بخيالنا', level: 'hard' }
   ];
@@ -95,7 +116,7 @@
       </svg>` }
   };
 
-  const DAYS = 11;
+  const DAYS = DAY_TITLES.length;
   const LEVELS = ['الأول', 'الثاني', 'الثالث'];
   const OLD_LEVELS = ['easy', 'medium', 'hard'];
   const STORAGE = 'kid_reader_club_state_v1';
@@ -151,7 +172,7 @@
     back:'<path d="M4 12h16m-6-6 6 6-6 6"/>'
   };
   const HOME = [
-    ['program','التعريف بالبرنامج','١١ يومًا مع القراءة','book','leaf'],
+    ['program','التعريف بالبرنامج','بطاقة البرنامج وأيامه','book','leaf'],
     ['interactive',SECTIONS.interactive,'ألغاز وألعاب وتحدّيات','games','sand'],
     ['reading',SECTIONS.reading,'اقرأ القصة وناقشها','quiz','sky'],
     ['individual',SECTIONS.individual,'وقت لكل قارئ مع كتابه','pen','plum'],
@@ -186,14 +207,19 @@
   const getStored = key => { try { return localStorage.getItem(key); } catch { return null; } };
   const setStored = (key,value) => { try { localStorage.setItem(key,value); return true; } catch { return false; } };
   const parse = text => { try { return JSON.parse(text); } catch { return null; } };
+  const REMOTE_KEY = 'kid_reader_club_script_v1';
+  const emptyRemote = () => ({url:'',lastSync:0,lastOk:false,message:''});
+  let remote = (() => { const raw=parse(getStored(REMOTE_KEY)); return raw&&typeof raw==='object'?{...emptyRemote(),...raw}:emptyRemote(); })();
 
   function defaults() {
     return {
       version:2,savedAt:0,currentDay:1,groups:['رواد الحكايات','أصدقاء الكتب','مستكشفو الصفحات','فرسان الكلمات'].map((name,i)=>({id:`group-${i+1}`,name,members:[],scores:blankScores()})),
       days:Object.fromEntries(DAY_TITLES.map((title,i)=>[i+1,{title,note:''}])),
       games:GAMES.map(({id,title,desc,duration,points})=>({id,title,desc,duration,points})),
-      ...Object.fromEntries(Object.entries(BANKS).map(([k,b])=>[k,b.defaults.map((entry,i)=>({...entry,id:`${k}-${i+1}`}))])),
-      strategy:'difficulty',times:[125,100,75],counts:[1,2,3],questions:[],story:'',history:[],customGames:[],
+      ...Object.fromEntries(Object.entries(BANKS).map(([k,b])=>[k,(Array.isArray(SEED[k])&&SEED[k].length?SEED[k]:b.defaults).map((entry,i)=>({...entry,id:`${k}-${i+1}`}))])),
+      strategy:'difficulty',times:[125,100,75],counts:[1,2,3],
+      questions:(Array.isArray(SEED.questions)?SEED.questions:[]).map((text,i)=>({id:`q-${i+1}`,text})),
+      story:clean(SEED.story,12000),history:[],customGames:[],dataVersion:Number(SEED.version)||0,
     };
   }
   function normalize(raw) {
@@ -237,6 +263,20 @@
         return validBank(k,item)?item:null;
       }).filter(Boolean);
     });
+    if(Number(SEED.version||0)>Number(out.dataVersion||0)) {
+      Object.entries(BANKS).forEach(([k,b])=>{
+        const key=b.fields[0][0];
+        const have=new Set(out[k].map(v=>v[key]));
+        (SEED[k]||[]).forEach((v,i)=>{
+          if(have.has(v[key])) return;
+          const item={id:`${k}-s${i+1}`,level:OLD_LEVELS.includes(v.level)?v.level:'easy',...Object.fromEntries(b.fields.map(([f])=>[f,clean(v[f],f==='text'?4000:250)]))};
+          if(validBank(k,item)) {out[k].push(item);have.add(v[key]);}
+        });
+      });
+      if(!out.story) out.story=clean(SEED.story,12000);
+      if(!out.questions.length && Array.isArray(SEED.questions)) out.questions=SEED.questions.map((text,i)=>({id:`q-${i+1}`,text:clean(text,500)}));
+      out.dataVersion=Number(SEED.version)||0;
+    }
     if(Object.hasOwn(STRATEGIES,raw.strategy)) out.strategy=raw.strategy;
     if(Array.isArray(raw.times)) out.times=out.times.map((v,i)=>clamp(raw.times[i],25,300,v));
     if(Array.isArray(raw.counts)) out.counts=out.counts.map((v,i)=>clamp(raw.counts[i],1,12,v));
@@ -293,13 +333,15 @@
       <span class="tile-icon">${icon(symbol)}</span><strong>${title}</strong><span>${desc}</span><span class="tile-arrow" aria-hidden="true">‹</span></a>`).join('')}</nav>`;
   }
   function program() {
-    const day=state.days[activeDay];
+    const day=state.days[activeDay], slot=SCHEDULE[activeDay-1]||SCHEDULE[0];
     const steps=[['book','نقرأ','نختار كتابًا أو قصة ونخصص وقتًا للقراءة.'],['games','نتشارك ونتنافس','نناقش ما قرأنا ونشارك في أنشطة المجموعات.'],['file','نوثّق ونراجع','نسجل ما أنجزناه ونتابع نتائج المجموعات.']];
-    return sectionTitle('التعريف بالبرنامج','رحلة على مدى ١١ يومًا','برنامج قرائي للصغار يجمع القراءة الفردية، ومناقشة القصص، والتحديات بين المجموعات.')+
-      `<div class="step-grid">${steps.map(([sym,title,desc],i)=>`<article class="surface step"><span class="tile-icon tone-leaf">${icon(sym)}</span><span class="step-no">٠${num(i+1)}</span><h2>${title}</h2><p>${desc}</p></article>`).join('')}</div>
-      <section class="surface journey"><div class="section-title-row"><div><h2>أيام الرحلة</h2><p>اختر يومًا للاطلاع على عنوانه وملاحظاته.</p></div><span class="badge">اليوم ${num(state.currentDay)} من ${num(DAYS)}</span></div>
-      <div class="days" aria-label="أيام الرحلة">${Object.entries(state.days).map(([i,item])=>btn(num(i),'day',`${attr('index',i)} aria-pressed="${Number(i)===activeDay}" aria-label="اليوم ${num(i)}: ${esc(item.title)}"`,'day')).join('')}</div>
-      <div class="day-detail"><span class="tile-icon tone-leaf">${icon('calendar')}</span><div><p class="eyebrow">اليوم ${num(activeDay)}</p><h3>${esc(day.title)}</h3>${day.note?`<p>${esc(day.note)}</p>`:''}</div></div></section>`;
+    return sectionTitle('التعريف بالبرنامج','برنامج فرسان القراءة','برنامج قرائي للصغار يجمع القراءة الفردية، ومناقشة القصص، والتحديات بين المجموعات.')+
+      `<section class="surface content-panel program-card"><h2>بطاقة البرنامج</h2><dl class="program-table">${PROGRAM.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></section>
+      <div class="step-grid">${steps.map(([sym,title,desc],i)=>`<article class="surface step"><span class="tile-icon tone-leaf">${icon(sym)}</span><span class="step-no">٠${num(i+1)}</span><h2>${title}</h2><p>${desc}</p></article>`).join('')}</div>
+      <section class="surface journey"><div class="section-title-row"><div><h2>أيام الرحلة</h2><p>ثمانية أيام بين الحضور والمتابعة عن بُعد.</p></div><span class="badge">الجلسة ${num(activeDay)} من ${num(DAYS)}</span></div>
+      <div class="days" aria-label="أيام الرحلة">${Object.entries(state.days).map(([i,item])=>btn(num(i),'day',`${attr('index',i)} aria-pressed="${Number(i)===activeDay}" aria-label="الجلسة ${num(i)}: ${esc(item.title)}"`,'day')).join('')}</div>
+      <div class="day-detail"><span class="tile-icon tone-leaf">${icon('calendar')}</span><div><p class="eyebrow">${esc(slot.week)} · ${esc(slot.day)} · ${esc(slot.mode)}</p><h3>${esc(day.title)}</h3>${day.note?`<p>${esc(day.note)}</p>`:''}</div></div>
+      <p class="subtext break-note">بين الأسبوعين: الخميس والجمعة والسبت (٧ أيام) للقراءة الحرة وتحديات الواتساب.</p></section>`;
   }
   function levelDescription(i) {
     if(state.strategy==='time') return `${num(state.times[i])}٪ من الوقت الأساسي للمسابقة`;
@@ -347,13 +389,40 @@
       `<section class="surface content-panel"><div class="file-slot" id="documentPreview" aria-live="polite"><span class="tile-icon tone-sand">${icon('file')}</span><p>يجري التحقق من ملف الإنجاز.</p></div></section>
       <section class="surface content-panel" id="achievementScores" ${showAchievementScores?'':'hidden'}><h2>درجات ملف الإنجاز</h2>${showAchievementScores?scoreForm('achievement'):''}</section>`;
   }
+  const RESULT_KEYS=[['interactive','المسابقات التفاعلية'],['reading','المسابقات القرائية'],['individual','القراءة الفردية'],['achievement','ملف الإنجاز']];
+  const resultValue=(g,key)=>key==='reading'?readingTotal(g):g.scores[key];
   function results() {
-    const groups=sorted(), top=groups[0];
-    return sectionTitle('النتائج','حصيلة الرحلة','مجموع درجات كل مجموعة في المسابقات التفاعلية والقرائية، والقراءة الفردية وملف الإنجاز.')+
-      (groups.length?`<section class="surface results-panel"><div class="results-head"><div><h2>ترتيب المجموعات</h2><p>تُعرض الدرجات المحفوظة على هذا الجهاز، وتتشارك المجموعات المركز عند تساوي المجموع.</p></div>${top&&total(top)>0?`<span class="badge">${icon('trophy')} أعلى مجموع: ${num(total(top))}</span>`:''}</div>
-      <div class="results-list">${groups.map(g=>{const rank=1+groups.findIndex(x=>total(x)===total(g));return `<article class="result-row ${rank===1&&total(g)>0?'leading':''}"><span class="rank" aria-label="المركز ${num(rank)}">${num(rank)}</span><h3>${esc(g.name)}</h3><div class="result-breakdown">
-        ${Object.entries(SECTIONS).map(([key,label])=>`<div><span>${label}</span><strong>${num(key==='reading'?readingTotal(g):g.scores[key])}</strong></div>`).join('')}
-        </div><div class="result-total"><span>المجموع</span><strong data-total="${total(g)}">${num(total(g))}</strong></div></article>`;}).join('')}</div></section>`:'<p class="surface empty">لا توجد مجموعات بعد.</p>');
+    const groups=sorted(), top=groups[0], max=Math.max(1,...groups.map(total));
+    const legend=`<ul class="chart-legend">${RESULT_KEYS.map(([key,label])=>`<li><i class="dot dot-${key}" aria-hidden="true"></i>${label}</li>`).join('')}</ul>`;
+    const chart=groups.length?`<div class="chart-wrap"><div class="chart" role="img" aria-label="أعمدة نتائج المجموعات">${groups.map(g=>{
+      const sum_=total(g);
+      return `<div class="chart-col"><span class="chart-total">${num(sum_)}</span><div class="chart-stack" style="height:${Math.max(sum_?5:0,Math.round(sum_/max*100))}%">
+        ${RESULT_KEYS.slice().reverse().map(([key,label])=>{const v=resultValue(g,key);return v?`<div class="chart-seg seg-${key}" style="flex:${v} 0 0" title="${esc(label)}: ${num(v)}">${v>=Math.max(3,Math.round(max*0.07))?num(v):''}</div>`:'';}).join('')}
+        </div><div class="chart-name"><span class="chart-rank">${num(1+groups.findIndex(x=>total(x)===sum_))}</span><span>${esc(g.name)}</span></div></div>`;
+    }).join('')}</div>${legend}</div>`:'';
+    const table=groups.length?`<table class="results-table"><caption class="sr-only">درجات المجموعات في كل قسم</caption><thead><tr><th scope="col">المجموعة</th>${RESULT_KEYS.map(([,l])=>`<th scope="col">${l}</th>`).join('')}<th scope="col">المجموع</th></tr></thead><tbody>${groups.map(g=>`<tr><th scope="row">${esc(g.name)}</th>${RESULT_KEYS.map(([k])=>`<td>${num(resultValue(g,k))}</td>`).join('')}<td><strong>${num(total(g))}</strong></td></tr>`).join('')}</tbody></table>`:'';
+    return sectionTitle('النتائج','حصيلة الرحلة','أعمدة كل مجموعة: المسابقات التفاعلية والقرائية، والقراءة الفردية، وملف الإنجاز.')+
+      (groups.length?`<section class="surface results-panel"><div class="results-head"><div><h2>نتائج المجموعات</h2><p>ارتفاع العمود مجموع درجات المجموعة، وكل جزء فيه لون قسم من الأقسام.</p></div>${top&&total(top)>0?`<span class="badge">${icon('trophy')} أعلى مجموع: ${num(total(top))}</span>`:''}</div>${chart}${table}</section>`:'<p class="surface empty">لا توجد مجموعات بعد.</p>');
+  }
+
+  /* احتفال الإجابة الصحيحة: بطاقة قصيرة مع ورق ملوّن، ويُحترم تقليل الحركة. */
+  const CONFETTI_COLORS=['#C4A449','#35746C','#B4563F','#E9C97E','#2E5B36'];
+  function celebrate(earned,name){
+    const host=$('#stageContent'); if(!host) return;
+    const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    host.querySelector('.celebrate')?.remove();
+    const layer=document.createElement('div'); layer.className='celebrate'; layer.setAttribute('aria-hidden','true');
+    const card=document.createElement('div'); card.className='celebrate-card';
+    card.innerHTML=earned==null?`<span class="celebrate-stars">★ ★ ★</span><strong>انتهى التحدّي!</strong><span>أحسنتم جميعًا</span>`
+      :`<span class="celebrate-stars">★ ★ ★</span><strong>أحسنت${name?` يا ${esc(name)}`:''}!</strong><span>+${num(earned)} نقطة</span>`;
+    layer.append(card);
+    if(!reduced) for(let i=0;i<40;i++){
+      const bit=document.createElement('i'); bit.className='confetti';
+      bit.style.cssText=`--x:${Math.round(Math.random()*100)}%;--dx:${Math.round((Math.random()-.5)*170)}px;--delay:${(Math.random()*.35).toFixed(2)}s;--dur:${(1.1+Math.random()*.9).toFixed(2)}s;--rot:${Math.round(Math.random()*720-360)}deg;--c:${CONFETTI_COLORS[i%CONFETTI_COLORS.length]}`;
+      layer.append(bit);
+    }
+    host.append(layer);
+    setTimeout(()=>layer.remove(),reduced?900:2400);
   }
 
   function pdfTransaction(mode,value) {
@@ -433,18 +502,35 @@
         <label><input type="radio" name="selection-mode" value="custom" ${game.selectionMode==='custom'?'checked':''}> اختيار مجموعتين إلى أربع</label></div>
         ${game.selectionMode==='custom'?`<div class="group-picks">${state.groups.map(g=>`<label><input type="checkbox" name="match-team" value="${esc(g.id)}" ${game.selected.includes(g.id)?'checked':game.selected.length>=4?'disabled':''}> ${esc(g.name)}</label>`).join('')}</div>`:''}
       </fieldset>
-      <div class="match-brief"><span>${icon('timer')} ${num(effectiveDuration())} ثانية لكل مجموعة</span><span>${icon('cards')} ${num(itemBudget())} ${itemBudget()===1?'جولة':'جولات'} لكل مجموعة</span><span>${icon('star')} ${num(game.config.points)} درجة متاحة لكل جولة</span></div>
+      <div class="match-brief"><span>${icon('timer')} ${num(effectiveDuration())} ثانية لكل مجموعة</span><span>${icon('cards')} ${num(itemBudget())} ${itemBudget()===1?'جولة':'جولات'} مختلفة لكل مجموعة</span><span>${icon('star')} ${num(game.config.points)} درجة متاحة لكل جولة</span></div>
       ${!game.operator?'<p class="practice-note">وضع التدريب: لن تُسجّل الدرجات. لتسجيلها، ادخل إلى لوحة التحكم قبل بدء المسابقة.</p>':''}
       ${options.length<itemBudget()?`<p class="practice-note">بنك المسابقة فيه ${num(options.length)} من الجولات المطلوبة. يضيف المشرف المزيد أو يختار مستوى آخر.</p>`:''}
       ${!enough?'<p class="practice-note">حدّد مجموعتين على الأقل، أو اختر جميع المجموعات.</p>':''}
       <div class="button-row">${btn('متابعة','prepare-match',(!enough||options.length<itemBudget())?'disabled':'','btn btn-primary')}</div></div>`;
   }
+  /* كل مجموعة تحصل على أسئلة مختلفة: نوزّع البنك بالتناوب بين المجموعات بلا تكرار. */
+  function dealDecks(entries,count,teams){
+    let pool=shuffled(entries), cursor=0;
+    const decks=Array.from({length:teams},()=>[]);
+    const next=()=>{
+      if(cursor>=pool.length){
+        const last=pool[pool.length-1];
+        const fresh=shuffled(entries);
+        if(fresh.length>1&&last&&fresh[0].id===last.id) fresh.push(fresh.shift());
+        pool=fresh; cursor=0;
+      }
+      return pool[cursor++];
+    };
+    for(let round=0;round<count;round++) for(let t=0;t<teams;t++) decks[t].push(next());
+    return decks;
+  }
   function startMatch() {
     const groupIds=game.selectionMode==='all'?state.groups.map(g=>g.id):game.selected.filter(id=>group(id));
     const entries=bankEntries(), count=itemBudget();
     if(!groupIds.length||entries.length<count||(game.selectionMode!=='all'&&(groupIds.length<2||groupIds.length>4))) return;
-    game.teams=groupIds.map(id=>({id,earned:0,manual:0,completed:0,errors:0,hints:0,elapsed:0}));
-    game.deck=shuffled(entries).slice(0,count);
+    const decks=dealDecks(entries,count,groupIds.length);
+    game.teams=groupIds.map((id,i)=>({id,earned:0,manual:0,completed:0,errors:0,hints:0,elapsed:0,deck:decks[i]}));
+    game.deck=game.teams[0].deck; game.itemIndex=0; game.celebratedStamp='';
     game.duration=effectiveDuration(); game.teamIndex=0; game.phase='ready'; game.message='';
     renderStage('#currentTurn');
   }
@@ -468,7 +554,8 @@
   const currentTeam=()=>game.teams[game.teamIndex];
   function beginTurn() {
     if(game.phase!=='ready') return;
-    game.phase='playing'; game.itemIndex=0; game.message=''; game.expired=false;
+    game.deck=currentTeam().deck; game.itemIndex=0; game.celebratedStamp='';
+    game.phase='playing'; game.message=''; game.expired=false;
     game.awardNote='';
     game.turnStarts=performance.now(); game.deadline=game.turnStarts+game.duration*1000;
     prepareItem(); renderStage('#roundTitle');
@@ -567,6 +654,7 @@
   function nextTurn() {
     if(game.phase!=='turnEnd') return;
     game.teamIndex++; game.phase=game.teamIndex>=game.teams.length?'finish':'ready'; renderStage('#currentTurn');
+    if(game.phase==='finish') celebrate(null,'');
   }
   function paintPlay(focusSel=null) {
     if(game?.phase!=='playing') return;
@@ -600,6 +688,8 @@
     const previous=renderPlay().replace('<section class="question-box">','<section class="question-box" inert>');
     stageContent(`${previous}<div class="solved-actions"><strong>${esc(summary)} ${num(earned)} درجة</strong>${btn(game.itemIndex+1>=game.deck.length?'إنهاء دور المجموعة':'الجولة التالية','advance','','btn btn-primary')}</div>`,focus);
     const clockNode=$('#gameClock'); if(clockNode) clockNode.textContent=`${num(Math.ceil(game.remaining/1000))} ث`;
+    const stamp=`${game.teamIndex}:${game.itemIndex}`;
+    if(game.celebratedStamp!==stamp){game.celebratedStamp=stamp;celebrate(earned,group(currentTeam().id)?.name);}
   }
   function awardDirect(points) {
     if(!game.operator||!supervisor||!Number.isInteger(points)||points<1||points>10)return;
@@ -686,8 +776,74 @@
     paintPlay();
   }
 
+  /* ربط الموقع بسكربت Google Apps Script: البيانات تُقرأ من الشيت، والنتائج يمكن رفعها إليه. */
+  function remoteEndpoint(action){
+    const base=clean(remote.url,600);
+    if(!base) return '';
+    return base+(base.includes('?')?'&':'?')+'action='+encodeURIComponent(action);
+  }
+  function remoteLevel(value){
+    const t=clean(value,20).toLowerCase();
+    if(['1','١','easy','الأول','اول','سهل','مبتدئ'].includes(t)) return 'easy';
+    if(['2','٢','medium','الثاني','ثاني','متوسط'].includes(t)) return 'medium';
+    if(['3','٣','hard','الثالث','ثالث','صعب','متقدم'].includes(t)) return 'hard';
+    return 'easy';
+  }
+  function applyRemoteData(data){
+    if(!data||typeof data!=='object'||data.ok===false) return false;
+    let applied=false;
+    Object.entries(BANKS).forEach(([k,b])=>{
+      const rows=data[k];
+      if(!Array.isArray(rows)||!rows.length) return;
+      const list=[];
+      rows.forEach((v,i)=>{
+        if(v==null) return;
+        const item={id:`${k}-r${i+1}`,level:remoteLevel(v.level),...Object.fromEntries(b.fields.map(([f])=>[f,clean(typeof v==='string'?v:v[f],f==='text'?4000:250)]))};
+        if(validBank(k,item)) list.push(item);
+      });
+      if(list.length) {state[k]=list.slice(0,600);applied=true;}
+    });
+    if(typeof data.story==='string'&&data.story.trim()) {state.story=clean(data.story,12000);applied=true;}
+    if(Array.isArray(data.questions)){
+      const list=data.questions.map(t=>clean(t,500)).filter(Boolean).slice(0,400);
+      if(list.length) {state.questions=list.map((text,i)=>({id:`q-${i+1}`,text}));applied=true;}
+    }
+    if(applied) {save();render();}
+    return applied;
+  }
+  async function syncRemote(manual=false){
+    const url=remoteEndpoint('data');
+    if(!url) {if(manual) notify('أضف رابط السكربت أولًا.');return false;}
+    if(manual) notify('يجري جلب البيانات من الشيت…');
+    try{
+      const res=await fetch(url,{cache:'no-store'});
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      const data=await res.json();
+      const ok=applyRemoteData(data);
+      remote={...remote,lastSync:Date.now(),lastOk:ok,message:ok?'تم تحديث بيانات الموقع من الشيت.':'وصل رد السكربت لكنه لم يحمل محتوى.'};
+    }catch(err){
+      remote={...remote,lastOk:false,message:'تعذّر الاتصال بالسكربت. الموقع يعمل ببياناته المحفوظة.'};
+    }
+    setStored(REMOTE_KEY,JSON.stringify(remote));
+    if(manual) notify(remote.message);
+    if($('#admin').open&&supervisor) renderAdmin();
+    return remote.lastOk;
+  }
+  async function pushScores(){
+    const url=remoteEndpoint('scores');
+    if(!url) return notify('أضف رابط السكربت أولًا.');
+    if(!state.groups.length) return notify('لا توجد مجموعات لرفعها.');
+    const payload={action:'scores',program:BRAND,at:new Date().toISOString(),groups:state.groups.map(g=>({name:g.name,interactive:g.scores.interactive,reading:readingTotal(g),individual:g.scores.individual,achievement:g.scores.achievement,total:total(g)}))};
+    notify('يجري رفع النتائج إلى الشيت…');
+    try{
+      const res=await fetch(`${url}&payload=${encodeURIComponent(JSON.stringify(payload))}`,{cache:'no-store'});
+      const out=await res.json();
+      notify(out&&out.ok?`رُفعت نتائج ${num(out.saved||state.groups.length)} مجموعة إلى الشيت.`:'لم يسجّل السكربت النتائج.');
+    }catch{notify('تعذّر رفع النتائج. تحقق من الرابط والاتصال.');}
+  }
+
   /* Supervisor controls are local to this browser profile; there is no server. */
-  const ADMIN_TABS={setup:'المجموعات والأيام',settings:'المسابقات والمستويات',bank:'بنك الأسئلة',scores:'الدرجات',data:'ملف الإنجاز والحفظ'};
+  const ADMIN_TABS={setup:'المجموعات والأيام',settings:'المسابقات والمستويات',bank:'بنك الأسئلة',scores:'الدرجات',connect:'الربط بالسكربت',data:'ملف الإنجاز والحفظ'};
   function openAdmin(which) {
     if(which && Object.hasOwn(ADMIN_TABS,which)) tab=which;
     if(!supervisor) lockVerifier=parse(getStored(LOCK));
@@ -709,7 +865,7 @@
     } else {
       const tabs=Object.entries(ADMIN_TABS).map(([key,label])=>btn(label,'admin-tab',`${attr('key',key)} aria-pressed="${tab===key}"`,'admin-tab')).join('');
       el.innerHTML=`<div class="admin-caption"><span class="badge">وضع المشرف · حفظ محلي</span>${btn('قفل التحرير','lock-admin','','btn btn-secondary btn-small')}</div>
-        <nav class="admin-tabs" aria-label="أقسام لوحة التحكم">${tabs}</nav><div class="admin-pane">${({setup:editSetup,settings:editSettings,bank:editBank,scores:editScores,data:editData})[tab]()}</div>`;
+        <nav class="admin-tabs" aria-label="أقسام لوحة التحكم">${tabs}</nav><div class="admin-pane">${({setup:editSetup,settings:editSettings,bank:editBank,scores:editScores,connect:editConnect,data:editData})[tab]()}</div>`;
     }
     if(focus) {el.scrollTop=0;el.querySelector(focus)?.focus({preventScroll:true});}
   }
@@ -763,6 +919,17 @@
         return `<div><span><strong>${esc(group(h.groupId)?.name)}</strong> · ${esc(h.reason)}</span><span class="delta">${h.delta>0?'+':'−'}${num(Math.abs(h.delta))}</span>${latest===h?btn('تراجع','undo-score',attr('id',h.id),'btn btn-secondary btn-small'):''}</div>`;
       }).join('')||'<p class="empty">لا توجد تعديلات درجات بعد.</p>'}</div>${btn('تصفير كل الدرجات','clear-scores','','btn btn-danger btn-small')}`);
   }
+  function editConnect() {
+    const status=remote.url?(remote.lastOk?'مربوط ويجلب البيانات':'مربوط، وآخر محاولة لم تنجح'):'غير مربوط بعد';
+    return adminBox('ربط الموقع بسكربت Google Apps Script','الصق رابط النشر (Web app) بعد نشر السكربت. يجلب الموقع من الشيت: الجمل، الكلمات، الذاكرة، المرادفات، النصوص، القصة وأسئلتها.',
+      `<form data-form="connect" class="record"><label class="edit-field"><span>رابط السكربت</span><input class="input" name="url" type="url" value="${esc(remote.url)}" placeholder="https://script.google.com/macros/s/…/exec" maxlength="600" dir="ltr"></label>
+      <div class="button-row">${submitBtn('حفظ الرابط')}${btn('اختبار وجلب البيانات','sync-remote','','btn btn-secondary btn-small')}${btn('رفع النتائج إلى الشيت','push-scores','','btn btn-secondary btn-small')}</div>
+      <p class="subtext">الحالة: ${esc(status)}${remote.lastSync?` · آخر تحديث ${esc(new Date(remote.lastSync).toLocaleString('ar-SA-u-nu-arab'))}`:''}</p>
+      <p class="subtext">تبويبات الشيت: الجمل (النص، المستوى) · الكلمات (الكلمة، اللغز، المستوى) · الذاكرة (الكلمات، المستوى) · المرادفات (الكلمة، المرادف، البدائل، المستوى) · النصوص (النص، المستوى) · القصة (النص) · أسئلة القصة (السؤال). المستوى: الأول أو الثاني أو الثالث.</p>
+      ${remote.message?`<p class="subtext">${esc(remote.message)}</p>`:''}</form>`)+
+      adminBox('المحتوى الحالي','ما يعرضه الموقع الآن. عند ربط السكربت يصبح الشيت هو المصدر.',
+      `<div class="admin-records">${Object.entries(BANKS).map(([k,b])=>`<div class="record-line"><strong>${b.name}</strong><span>${num(state[k].length)}</span></div>`).join('')}<div class="record-line"><strong>أسئلة القصة</strong><span>${num(state.questions.length)}</span></div></div>`);
+  }
   function editData() {
     return adminBox('ملف الإنجاز','إرفاق PDF هنا يعرضه على جهاز العرض الحالي فقط. للعرض على كل الأجهزة، أضف النسخة المعتمدة باسم achievement-file.pdf إلى ملفات الموقع.',
       `<form data-form="pdf" class="inline-form"><label class="edit-field">ملف PDF (حتى ٢٠ م.ب)<input class="input" name="file" type="file" accept=".pdf,application/pdf" required></label>${submitBtn('حفظ نسخة العرض المحلية')}</form>
@@ -773,7 +940,7 @@
   }
   function downloadBackup() {
     const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));
-    const a=document.createElement('a');a.href=url;a.download='نادي-الطفل-القارئ.json';document.body.append(a);a.click();a.remove();
+    const a=document.createElement('a');a.href=url;a.download='فرسان-القراءة.json';document.body.append(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   const confirmLocal=text=>window.confirm(text);
@@ -834,6 +1001,11 @@
       if(!validBank(selectedBank,entry)||!OLD_LEVELS.includes(entry.level))return notify('تحقق من حقول السؤال ومن تعليمات بنك الأسئلة.');
       if(name==='edit-item') state[selectedBank]=state[selectedBank].map(v=>v.id===id?entry:v);
       else {if(state[selectedBank].length>=200)return notify('وصلت إلى الحد الأقصى لهذا البنك.');state[selectedBank].push(entry);}
+    } else if(name==='connect') {
+      const url=val('url',600);
+      if(url&&!/^https:\/\/script\.google\.com\//u.test(url)) return notify('الصق رابط script.google.com كما يظهر بعد النشر.');
+      remote={...remote,url,message:url?'حُفظ الرابط. اضغط «اختبار وجلب البيانات».':'أُزيل الربط بالسكربت.',lastOk:url?remote.lastOk:false};
+      setStored(REMOTE_KEY,JSON.stringify(remote));
     } else if(name==='story') state.story=val('story',12000);
     else if(name==='edit-question'||name==='add-question') {
       const text=val('question',500);if(!text)return;
@@ -899,6 +1071,8 @@
         if(action==='admin-tab'&&Object.hasOwn(ADMIN_TABS,key)) {tab=key;renderAdmin('.admin-tab[aria-pressed="true"]');return;}
         if(action==='bank-tab'&&(['reading',...Object.keys(BANKS)].includes(key))) {selectedBank=key;renderAdmin('.bank-tabs .admin-tab[aria-pressed="true"]');return;}
         if(action==='lock-admin') {supervisor=false;render();renderAdmin();return;}
+        if(action==='sync-remote') {await syncRemote(true);return;}
+        if(action==='push-scores') {await pushScores();return;}
         if(action==='backup') {downloadBackup();return;}
         if(action==='export-html') {downloadPermanent();return;}
         if(action==='link-backup') {await linkBackup();return;}
@@ -950,7 +1124,7 @@
     const tag=document.createElement('script');tag.type='application/json';tag.id='club-embedded-data';
     tag.textContent=JSON.stringify(state).replaceAll('<','\\u003c');copy.querySelector('body').append(tag);
     const href=URL.createObjectURL(new Blob(['<!DOCTYPE html>\n'+copy.outerHTML],{type:'text/html;charset=utf-8'}));
-    const a=document.createElement('a');a.href=href;a.download='نادي-الطفل-القارئ-نسخة-خاصة.html';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),1000);
+    const a=document.createElement('a');a.href=href;a.download='فرسان-القراءة-نسخة-خاصة.html';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),1000);
   }
   let linkedFile=null, linkedWrite=Promise.resolve();
   function writeLinked() {
@@ -961,10 +1135,11 @@
   async function linkBackup() {
     if(!window.showSaveFilePicker)return notify('الربط غير متاح في هذا المتصفح. استخدم تنزيل نسخة JSON.');
     try {
-      linkedFile=await window.showSaveFilePicker({suggestedName:'نادي-الطفل-القارئ.json',types:[{description:'JSON',accept:{'application/json':['.json']}}]});
+      linkedFile=await window.showSaveFilePicker({suggestedName:'فرسان-القراءة.json',types:[{description:'JSON',accept:{'application/json':['.json']}}]});
       writeLinked();notify('يرتبط الملف بالنسخ الاحتياطية حتى تغلق هذه الصفحة.');
     } catch(e) {if(e.name!=='AbortError')notify('تعذّر ربط ملف النسخ الاحتياطي.');}
   }
 
+  if(remote.url) syncRemote(false);
   render();
 })();
