@@ -387,7 +387,7 @@
 
   function defaults() {
     return {
-      version:2,savedAt:0,currentDay:1,groups:['رواد الحكايات','أصدقاء الكتب','مستكشفو الصفحات','فرسان الكلمات'].map((name,i)=>({id:`group-${i+1}`,name,members:[],scores:blankScores()})),
+      version:2,savedAt:0,currentDay:1,settingsUpdatedAt:0,groups:['رواد الحكايات','أصدقاء الكتب','مستكشفو الصفحات','فرسان الكلمات'].map((name,i)=>({id:`group-${i+1}`,name,members:[],scores:blankScores(),updatedAt:0})),
       days:Object.fromEntries(DAY_TITLES.map((title,i)=>[i+1,{title,note:''}])),
       games:GAMES.map(({id,title,desc,duration,points})=>({id,title,desc,duration,points})),
       ...Object.fromEntries(Object.entries(BANKS).map(([k,b])=>[k,(Array.isArray(SEED[k])&&SEED[k].length?SEED[k]:b.defaults).map((entry,i)=>({...entry,level:seedLevel(entry.level),id:`${k}-${i+1}`}))])),
@@ -400,6 +400,7 @@
     const out=defaults();
     if (!raw || typeof raw !== 'object') return out;
     out.savedAt=clamp(raw.savedAt,0,Number.MAX_SAFE_INTEGER,0);
+    out.settingsUpdatedAt=clamp(raw.settingsUpdatedAt,0,Number.MAX_SAFE_INTEGER,0);
     out.currentDay=clamp(raw.currentDay,1,DAYS,out.currentDay);
     if (Array.isArray(raw.groups)) {
       const seen=new Set();
@@ -407,7 +408,7 @@
         let id=clean(g?.id)||uid(); if(seen.has(id)) id=uid(); seen.add(id);
         const scores=blankScores();
         POINT_KEYS.forEach(k=>{scores[k]=clamp(g?.scores?.[k],0,999999,k==='interactive'?clamp(g?.points,0,999999,0):0);});
-        return {id,name:clean(g?.name,80)||'مجموعة',members:Array.isArray(g?.members)?g.members.slice(0,100).map(m=>clean(m,80)).filter(Boolean):[],scores};
+        return {id,name:clean(g?.name,80)||'مجموعة',members:Array.isArray(g?.members)?g.members.slice(0,100).map(m=>clean(m,80)).filter(Boolean):[],scores,updatedAt:clamp(g?.updatedAt,0,Number.MAX_SAFE_INTEGER,0)};
       });
     }
     for (let i=1;i<=DAYS;i++) if(raw.days?.[i]) out.days[i]={title:clean(raw.days[i].title)||out.days[i].title,note:clean(raw.days[i].note,400)};
@@ -470,7 +471,9 @@
   const initStored=parse(getStored(STORAGE));
   const initEmbedded=parse($('#club-embedded-data')?.textContent);
   let state=normalize(initEmbedded && (!initStored || Number(initEmbedded.savedAt)>Number(initStored.savedAt)) ? initEmbedded : initStored);
-  let supervisor=false, lockVerifier=parse(getStored(LOCK)), activeDay=state.currentDay;
+  const SESSION_KEY='kid_reader_club_session_v1';
+  let session=(()=>{const raw=parse(getStored(SESSION_KEY));return raw&&raw.token?raw:null;})();
+  let supervisor=Boolean(session&&session.token), lockVerifier=parse(getStored(LOCK)), activeDay=state.currentDay;
   let tab='setup', selectedBank='sentences', readingKey='story', showAchievementScores=false;
   let game=null, clock=null, noticeTimeout=null, documentToken=0, pdfURL=null;
   const route=()=>{
@@ -478,7 +481,7 @@
     if(/^play\/[\w-]+$/.test(h)) return h;
     return ['program','interactive','reading','individual','results','achievement'].includes(h)?h:'home';
   };
-  const save=()=> {state.savedAt=Date.now(); if(!setStored(STORAGE,JSON.stringify(state))) notify('لم يُحفظ التعديل في المتصفح. نزّل نسخة احتياطية من لوحة التحكم.');writeLinked();};
+  const save=(push=true)=> {state.savedAt=Date.now(); if(!setStored(STORAGE,JSON.stringify(state))) notify('لم يُحفظ التعديل في المتصفح. نزّل نسخة احتياطية من لوحة التحكم.');writeLinked();if(push)schedulePush();};
   function notify(text) {
     const el=$('#notice');
     const receiver=document.querySelector('dialog[open]')||(!$('#stage').hidden?$('#stage'):document.body);
@@ -490,7 +493,7 @@
     if(!supervisor||!g||!POINT_KEYS.includes(key)||!Number.isSafeInteger(delta)) return 0;
     const applied=clamp(g.scores[key]+delta,0,999999,0)-g.scores[key];
     if(!applied) return 0;
-    g.scores[key]+=applied;
+    g.scores[key]+=applied; g.updatedAt=Date.now();
     state.history.unshift({id:uid(),groupId:id,key,delta:applied,reason,at:Date.now()});
     state.history=state.history.slice(0,300); save(); return applied;
   }
@@ -705,6 +708,7 @@
   }
   function stageContent(markup,focus=null) {
     const el=$('#stageContent'); el.innerHTML=markup;
+    if(typeof fitWorldCanvas==='function') requestAnimationFrame(()=>{try{fitWorldCanvas();}catch(e){}});
     if(focus) { window.scrollTo(0,0); el.querySelector(focus)?.focus({preventScroll:true}); }
   }
   function effectiveDuration() {
@@ -814,44 +818,179 @@
     }
     rd.starts=performance.now(); game.rd=rd;
   }
-  function renderPlay() {
+  /* ===== مشهد كل عالم: رسم خفيف يعطي عمق المكان خلف القطع ===== */
+  function playScene(type) {
+    const art = {
+      sentence: `<svg viewBox="0 0 600 700" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect width="600" height="700" fill="#2C1B0E"/>
+        <ellipse cx="300" cy="210" rx="340" ry="290" fill="#4A3120" opacity=".55"/>
+        <g stroke="#6B4A28" stroke-width="2" opacity=".4"><path d="M0 150h600M0 320h600M0 500h600M0 650h600"/></g>
+        <g fill="#E3B45F" opacity=".16"><circle cx="80" cy="90" r="3"/><circle cx="180" cy="60" r="2"/><circle cx="470" cy="300" r="2.5"/><circle cx="110" cy="600" r="2"/><circle cx="520" cy="520" r="3"/></g>
+      </svg>`,
+      'word-order': `<svg viewBox="0 0 600 700" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect width="600" height="700" fill="#B7D49B"/>
+        <ellipse cx="300" cy="140" rx="300" ry="180" fill="#EAF4D8" opacity=".75"/>
+        <g fill="#9DBF7E" opacity=".7"><path d="M0 700c0-150 90-230 240-244-12 150-100 230-240 244Z"/><path d="M600 0c0 150-90 230-240 244 12-150 100-230 240-244Z"/></g>
+        <g fill="#87A96B" opacity=".5"><circle cx="70" cy="560" r="26"/><circle cx="540" cy="180" r="20"/></g>
+        <g fill="#FFF6C9" opacity=".9"><circle cx="120" cy="240" r="4"/><circle cx="470" cy="420" r="4"/><circle cx="300" cy="620" r="3"/></g>
+      </svg>`,
+      'letter-catch': `<svg viewBox="0 0 600 700" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect width="600" height="700" fill="#5FB0CC"/>
+        <ellipse cx="120" cy="110" rx="200" ry="120" fill="#BFE6F0" opacity=".6"/>
+        <ellipse cx="470" cy="520" rx="220" ry="130" fill="#BFE6F0" opacity=".45"/>
+        <g fill="#FFFFFF" opacity=".65"><ellipse cx="180" cy="200" rx="90" ry="30"/><ellipse cx="450" cy="120" rx="70" ry="24"/><ellipse cx="380" cy="600" rx="110" ry="30"/></g>
+        <circle cx="520" cy="70" r="46" fill="#FFF3C4" opacity=".9"/>
+      </svg>`,
+      memory: `<svg viewBox="0 0 600 700" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect width="600" height="700" fill="#241708"/>
+        <ellipse cx="300" cy="200" rx="330" ry="270" fill="#4A3120" opacity=".55"/>
+        <g stroke="#6B4A28" stroke-width="2" opacity=".45"><path d="M0 120h600M0 240h600M0 360h600M0 480h600M0 600h600"/></g>
+        <g fill="#E8B563" opacity=".2"><circle cx="300" cy="60" r="60"/><circle cx="300" cy="60" r="26"/></g>
+        <g fill="#E8B563" opacity=".18"><circle cx="90" cy="330" r="3"/><circle cx="500" cy="260" r="2.5"/><circle cx="150" cy="600" r="2"/></g>
+      </svg>`,
+      synonyms: `<svg viewBox="0 0 600 700" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect width="600" height="700" fill="#B06A45"/>
+        <ellipse cx="300" cy="120" rx="340" ry="200" fill="#E0A277" opacity=".55"/>
+        <g fill="#8C4A2C" opacity=".45"><path d="M0 700c60-90 120-120 220-126v126Z"/><path d="M600 700c-60-90-120-120-220-126v126Z"/></g>
+        <g stroke="#FFE3C6" stroke-width="2" opacity=".25"><path d="M0 300h600M0 460h600"/></g>
+        <g fill="#FFE3C6" opacity=".3"><circle cx="120" cy="180" r="3"/><circle cx="470" cy="240" r="2.5"/><circle cx="300" cy="640" r="3"/></g>
+      </svg>`,
+      clock: `<svg viewBox="0 0 600 700" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect width="600" height="700" fill="#123039"/>
+        <path d="M60 330a240 240 0 0 1 480 0v370H60Z" fill="#0F2A33" opacity=".7"/>
+        <ellipse cx="300" cy="240" rx="300" ry="240" fill="#FFD79A" opacity=".1"/>
+        <g fill="none" stroke="#2A5A66" stroke-width="2" opacity=".55"><circle cx="70" cy="560" r="42" stroke-dasharray="7 8"/><circle cx="530" cy="520" r="30" stroke-dasharray="6 7"/></g>
+        <g fill="#E3B45F" opacity=".2"><circle cx="300" cy="90" r="3"/><circle cx="140" cy="200" r="2"/><circle cx="470" cy="180" r="2.5"/></g>
+      </svg>`
+    };
+    return `<div class="wplay-scene">${art[type] || ''}</div>`;
+  }
+  /* شاشة العالم من النموذج المعتمد: الرسم نفسه والقطع الحية فوقه.
+     مطفأة حتى تُضبط مواضع القطع وأغطيتها وتطابق النموذج. */
+  const USE_MOCKUP_STAGE = false;
+  function mkStage(type, room, solved) {
+    if (!USE_MOCKUP_STAGE || !window.MK || !window.MK[room]) return '';
+    const rd = game.rd;
+    const st = {
+      solved,
+      feedback: [rd.feedback, game.rd && (game.config.points - rd.available) ? `(${num(game.config.points - rd.available)} خصم)` : ''].filter(Boolean).join(' '),
+      counter: game.def.type === 'sentence' ? `${num(rd.pool.length - [...rd.fixed, ...rd.selected].length)} قطعة` : '',
+      remaining: Math.max(0, Math.ceil(((game.deadline || performance.now()) - performance.now()) / 1000)),
+      total: game.duration || 60
+    };
+    try { return window.MK[room](rd, st); } catch (e) { return ''; }
+  }
+  function fitWorldCanvas() {
+    document.querySelectorAll('.mkstage').forEach(stage => {
+      const ph = stage.querySelector('.phone');
+      if (!ph) return;
+      const r = stage.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const k = Math.min(r.width / 390, r.height / 844);
+      ph.style.zoom = String(Math.max(0.35, Math.min(2.2, k)));
+    });
+  }
+  window.addEventListener('resize', fitWorldCanvas);
+  function renderPlay(solved = false) {
     const {rd,config,def}=game;
     const team=currentTeam();
+    const type=def.type;
+    const room=roomFor(game.config.id).key;
     const spent=Math.max(0,config.points-rd.available);
-    let prompt=''; const bc=(value,action,i,extra='',cls='choice')=>btn(value,action,`${attr('index',i)} ${extra}`,cls);
-    if(def.type==='letter-catch') {
+    const rem=Math.max(0,Math.ceil(((game.deadline||performance.now())-performance.now())/1000));
+    const pct=Math.max(0,Math.min(100,Math.round((rem/Math.max(1,game.duration||1))*100)));
+    const lock=solved||rd.locked;
+    const pick=(value,action,i,extra='')=>btn(value,action,`${attr('index',i)} ${extra}`,'wpiece');
+    const instructions={'sentence':'رتّب الكلمات على مسطرة الطبع ثم اسحب المقبض.','word-order':'رتّب الحروف في حفر الطريق ثم تحقّق.','letter-catch':'اختر الطائر الذي يحمل الحرف الناقص.','memory':'اقلب بطاقتين واعثر على كل زوج.','synonyms':'اختر الحجر الذي يقارب معنى الكلمة.','speed':'يقرأ المتسابق بصوت مسموع، ويوقف المشرف القراءة عند آخر كلمة.','manual':'أنهِ الجولة عند اكتمال المهمة.'};
+    let body='', mainActions='';
+    if(type==='letter-catch'){
       const next=rd.blanks.find(i=>!rd.revealed.has(i));
-      prompt=`<div class="choices letter-pool" aria-label="الحروف المتاحة">${rd.pool.map((char,i)=>bc(esc(char),'pick',i,`aria-label="الحرف ${esc(char)}"`)).join('')}</div>
-        ${rd.entry.clue?`<p class="game-clue">${esc(rd.entry.clue)}</p>`:''}
-        <div class="word-slots" aria-label="مربعات الكلمة">${rd.answer.map((char,i)=>{const missing=rd.blanks.includes(i)&&!rd.revealed.has(i);return `<span class="letter-slot ${i===next?'active':''}" aria-label="${missing?'حرف ناقص':esc(char)}">${missing?'؟':esc(char)}</span>`;}).join('')}</div>`;
-    } else if(def.type==='memory') {
-      prompt=`<div class="memory-grid" aria-label="بطاقات الذاكرة">${rd.pool.map((card,i)=>{
-        const matched=rd.matched.includes(i), shown=matched||rd.shown.includes(i);
-        return bc(shown?esc(card.w):'؟','pick',i,`aria-label="${shown?esc(card.w)+(matched?'، مطابقة':''):`البطاقة ${num(i+1)}`}" ${shown||rd.mismatch?'disabled':''}`,`choice memory-card ${shown?'revealed':''} ${matched?'matched':''}`);
-      }).join('')}</div>`;
-    } else if(def.type==='synonyms') {
-      prompt=`<p class="game-keyword">${esc(rd.entry.word)}</p><div class="choices synonym-choices">${rd.pool.map((choice,i)=>bc(esc(choice),'pick',i,rd.eliminated.has(i)?'disabled':'')).join('')}</div>`;
-    } else if(def.type==='sentence'||def.type==='word-order') {
+      body=`<div class="balloon"><div class="wslots" aria-label="كلمة الجولة">${rd.answer.map((char,i)=>{
+        const missing=rd.blanks.includes(i)&&!rd.revealed.has(i);
+        return `<span class="wslot ${i===next?'active':''} ${missing?'empty':''}" aria-label="${missing?'حرف ناقص':esc(char)}">${missing?'·':esc(char)}</span>`;}).join('')}</div></div>
+        ${rd.entry.clue?`<p class="wclue">${esc(rd.entry.clue)}</p>`:''}
+        <div class="birds" aria-label="الحروف الطائرة">${rd.pool.map((char,i)=>pick(esc(char),'pick',i,`aria-label="الحرف ${esc(char)}" ${lock?'disabled':''}`)).join('')}</div>`;
+    } else if(type==='memory'){
+      const pairs=rd.answer.length, lit=Math.round(rd.matched.length/2);
+      body=`<div class="lanterns" aria-hidden="true">${Array.from({length:pairs},(_,i)=>`<i class="${i<lit?'lit':''}"></i>`).join('')}</div>
+        <div class="shelf" aria-label="بطاقات الحكايات">${rd.pool.map((card,i)=>{
+          const matched=rd.matched.includes(i), shown=matched||rd.shown.includes(i);
+          return `<button type="button" class="bookcard ${shown?'':'face-down'} ${matched?'matched':''}" data-do="pick" data-index="${i}" ${shown||rd.mismatch||lock?'disabled':''} aria-label="${shown?esc(card.w)+(matched?'، مطابقة':''):`البطاقة ${num(i+1)}`}">${shown?esc(card.w):'؟'}</button>`;
+        }).join('')}</div>`;
+    } else if(type==='synonyms'){
+      body=`<div class="scale" data-tilt="${solved?'level':'right'}">
+          <div class="scale-post"></div><div class="scale-beam"></div>
+          <div class="scale-pan is-empty" aria-label="كفة المعنى"><span class="pan-answer">${esc(rd.entry.answer)}</span></div>
+          <div class="scale-pan" aria-label="الكفة الموزونة"><span class="game-keyword">${esc(rd.entry.word)}</span></div>
+        </div>
+        ${solved?'<span class="stamp">أحسنتم</span>':''}
+        <div class="stones" aria-label="حجارة المعاني">${rd.pool.map((choice,i)=>pick(esc(choice),'pick',i,rd.eliminated.has(i)||lock?'disabled':'')).join('')}</div>`;
+    } else if(type==='sentence'||type==='word-order'){
       const selected=[...rd.fixed,...rd.selected];
-      prompt=`${def.type==='word-order'&&rd.entry.clue?`<p class="game-clue">${esc(rd.entry.clue)}</p>`:''}
-        <div class="word-slots ${def.type==='sentence'?'sentence-slots':''}" aria-label="الترتيب الحالي">${rd.answer.map((_,i)=>`<span class="letter-slot ${i===selected.length?'active':''}" ${selected[i]==null?'aria-label="خانة فارغة"':''}>${selected[i]==null?'·':esc(rd.answer[selected[i]])}</span>`).join('')}</div>
-        <div class="choices" aria-label="${def.type==='sentence'?'الكلمات المبعثرة':'الحروف المبعثرة'}">${rd.pool.map(i=>bc(esc(rd.answer[i]),'pick',i,selected.includes(i)||selected.length>=rd.answer.length?'disabled':'')).join('')}</div>
-        <div class="button-row">${btn('تحقّق','check-order',selected.length!==rd.answer.length?'disabled':'','btn btn-primary')}${btn('إزالة الاختيار الأخير','undo-pick',rd.selected.length?'':'disabled','btn btn-secondary')}</div>`;
-    } else if(def.type==='speed') {
-      prompt=`<p class="reading-passage speed-passage">${esc(rd.entry.text)}</p><div class="button-row">${btn('أنهت المجموعة القراءة','speed-done','','btn btn-primary')}${btn('خطأ في القراءة −1','mark-error','','btn btn-secondary')}</div>`;
+      const isPress=type==='sentence';
+      const slots=`<div class="wslots" aria-label="الترتيب الحالي">${rd.answer.map((_,i)=>`<span class="wslot ${i===selected.length&&!lock?'active':''} ${selected[i]==null?'empty':''}" ${selected[i]==null?'aria-label="خانة فارغة"':''}>${selected[i]==null?'·':esc(rd.answer[selected[i]])}</span>`).join('')}</div>`;
+      const pool=`<div class="${isPress?'type-tray':'pebbles'}" aria-label="${isPress?'حروف الطبع':'حروف الحصى'}">${rd.pool.map(i=>{
+        const used=selected.includes(i);
+        return pick(esc(rd.answer[i]),'pick',i,`${used||selected.length>=rd.answer.length||lock?'disabled':''} ${used?'used':''}`.trim());
+      }).join('')}</div>`;
+      if(isPress){
+        body=`<div class="press">
+          <div class="press-frame">
+            <div class="press-bed">${slots}</div>
+            <div class="press-lever">${btn('اسحب','check-order',selected.length!==rd.answer.length||lock?'disabled':'','btn btn-check')}${btn('تراجع','undo-pick',rd.selected.length&&!lock?'':'disabled','btn btn-undo')}</div>
+          </div>
+          ${pool}
+        </div>`;
+      } else {
+        body=`${rd.entry.clue?`<div class="trellis"><span>${esc(rd.entry.clue)}</span></div>`:''}
+          <div class="garden-path">${slots}</div>
+          ${pool}`;
+        mainActions=`${btn('تحقّق','check-order',selected.length!==rd.answer.length||lock?'disabled':'','btn btn-check')}${btn('تراجع','undo-pick',rd.selected.length&&!lock?'':'disabled','btn btn-undo')}`;
+      }
+    } else if(type==='speed'){
+      body=`<div class="dial${rem<=8?' urgent':''}" style="--p:${pct}" aria-hidden="true"><div class="dial-face"><b id="dialClock">${num(rem)}</b><small>ثانية</small></div></div>
+        <div class="lectern"><p class="reading-passage">${esc(rd.entry.text)}</p></div>
+        <div class="supervisor-row">${btn('أنهت المجموعة القراءة','speed-done',lock?'disabled':'','btn btn-done')}${btn('خطأ في القراءة −1','mark-error',lock?'disabled':'','btn btn-error')}</div>
+        <div class="errors-line">أخطاء هذه الجولة <b>${num(team.errors)}</b></div>`;
     } else {
-      prompt=`<p class="game-clue">يدير المشرف هذه المسابقة خارج الشاشة.</p><div class="button-row">${btn('إكمال الجولة','speed-done','','btn btn-primary')}${btn('تسجيل خطأ −1','mark-error','','btn btn-secondary')}</div>`;
+      body=`<p class="wclue">يدير المشرف هذه المسابقة خارج الشاشة.</p>
+        <div class="supervisor-row">${btn('إكمال الجولة','speed-done',lock?'disabled':'','btn btn-done')}${btn('تسجيل خطأ −1','mark-error',lock?'disabled':'','btn btn-error')}</div>`;
     }
-    const instructions={sentence:'رتّب الكلمات ثم اضغط «تحقّق».','word-order':'رتّب الحروف ثم اضغط «تحقّق».','letter-catch':'اختر الحرف الذي يُكمل المربع المحدّد.','memory':'اقلب بطاقتين مختلفتين للعثور على كل زوج.','synonyms':'اختر المرادف الصحيح للكلمة التالية.','speed':'يقرأ المتسابق بصوتٍ مسموع. يوقف المشرف العد عند آخر كلمة.','manual':'أنهِ الجولة عند اكتمال المهمة.'};
-    const hintDisabled=rd.locked||rd.mismatch;
-    return `<div class="stage-stack playing"><div class="game-status" aria-label="الوقت والدرجات"><div><small>دور المجموعة</small><strong>${esc(group(team.id)?.name)}</strong></div>
-      <div class="timer-box"><small>الوقت المتبقي</small><strong id="gameClock" role="timer">${num(game.duration)}</strong></div>
-      <div><small>درجة الجولة المتاحة</small><strong id="roundScore" data-score="${rd.available}">${num(rd.available)} من ${num(config.points)}</strong></div>
-      <div><small>مجموع هذه المسابقة</small><strong id="teamScore" data-score="${team.earned+team.manual}">${num(team.earned+team.manual)}</strong></div></div>
-      <section class="question-box"><p class="eyebrow">الجولة ${num(game.itemIndex+1)} من ${num(game.deck.length)}</p><h3 id="roundTitle" tabindex="-1">${instructions[def.type]}</h3>${prompt}
-      <p class="feedback ${rd.positive?'positive':''}" role="status">${esc(rd.feedback)}${spent?` <span>(${num(spent)} خصم من الجولة)</span>`:''}</p>
-      <div class="button-row">${btn('تلميح −1','hint',hintDisabled?'disabled':'','btn btn-secondary btn-small')}${btn('تخطي الجولة','skip','','btn btn-quiet btn-small')}</div></section>
-      ${game.operator?`<section class="manual-award"><div><h4>إضافة مباشرة للمجموعة</h4><p role="status">${game.awardNote||'اختر من 1 إلى 10 لإضافة الدرجة فورًا.'}</p></div><div class="award-chips" aria-label="إضافة درجات للمجموعة">${Array.from({length:10},(_,i)=>btn(`+${num(i+1)}`,'award',`${attr('value',i+1)} aria-label="إضافة ${num(i+1)}"`,'chip')).join('')}</div></section>`:''}</div>`;
+    const manual=game.operator&&!solved?`<section class="manual-award"><div><h4>إضافة مباشرة للمجموعة</h4><p role="status">${game.awardNote||'اختر من 1 إلى 10 لإضافة الدرجة فورًا.'}</p></div><div class="award-chips" aria-label="إضافة درجات للمجموعة">${Array.from({length:10},(_,i)=>btn(`+${num(i+1)}`,'award',`${attr('value',i+1)} aria-label="إضافة ${num(i+1)}"`,'chip')).join('')}</div></section>`:'';
+    const solvedBar=solved?`<div class="solved-actions"><strong>${esc(game.completedItem.summary)} ${num(game.completedItem.earned)} درجة</strong>${btn(game.itemIndex+1>=game.deck.length?'إنهاء دور المجموعة':'الجولة التالية','advance','','btn btn-primary')}</div>`:'';
+    const mk = mkStage(type, room, solved);
+    if (mk) {
+      return `<div class="stage-stack playing wplay" data-room="${room}"${solved?' data-solved="1"':''}>
+        <div class="whud">
+          <span class="whud-turn">دور <b>${esc(group(team.id)?.name||'')}</b></span>
+          <span class="whud-timer${rem<=8?' urgent':''}"><b id="gameClock" role="timer">${num(rem)}</b><i>ث</i></span>
+          <span class="whud-round"><b id="roundScore" data-score="${rd.available}">${num(rd.available)}</b><i>من ${num(config.points)}</i></span>
+          <span class="whud-total"><b id="teamScore" data-score="${team.earned+team.manual}">${num(team.earned+team.manual)}</b><i>مجموع</i></span>
+        </div>
+        <div class="mkstage"${solved?' inert':''}>${mk}</div>
+        <div class="wactions">${mainActions}${btn('تلميح −1','hint',(lock||rd.mismatch)?'disabled':'','btn btn-quiet btn-small')}${btn('تخطي الجولة','skip',solved?'disabled':'','btn btn-quiet btn-small')}</div>
+        ${solvedBar}${manual}
+      </div>`;
+    }
+    return `<div class="stage-stack playing wplay" data-room="${room}"${solved?' data-solved="1"':''}>
+      <div class="whud">
+        <span class="whud-turn">دور <b>${esc(group(team.id)?.name||'')}</b></span>
+        <span class="whud-timer${rem<=8?' urgent':''}"><b id="gameClock" role="timer">${num(rem)}</b><i>ث</i></span>
+        <span class="whud-round"><b id="roundScore" data-score="${rd.available}">${num(rd.available)}</b><i>من ${num(config.points)}</i></span>
+        <span class="whud-total"><b id="teamScore" data-score="${team.earned+team.manual}">${num(team.earned+team.manual)}</b><i>مجموع</i></span>
+      </div>
+      <section class="wplay-room" data-room="${room}">
+        ${playScene(type)}
+        <div class="wfloor" aria-hidden="true"></div>
+        <div class="wplay-body">
+          <p class="wprompt" id="roundTitle" tabindex="-1">${instructions[def.type]}</p>
+          <div class="wboard"${solved?' inert':''}>${body}</div>
+          <p class="wfeedback ${rd.positive?'positive':''}" role="status">${esc(rd.feedback)}${spent?` <span>(${num(spent)} خصم)</span>`:''}</p>
+          <div class="wactions">${mainActions}${btn('تلميح −1','hint',(lock||rd.mismatch)?'disabled':'','btn btn-quiet btn-small')}${btn('تخطي الجولة','skip',solved?'disabled':'','btn btn-quiet btn-small')}</div>
+        </div>
+      </section>
+      ${solvedBar}${manual}
+    </div>`;
   }
   function renderGameFinish() {
     const speed=game.def.type==='speed';
@@ -866,6 +1005,9 @@
     const rem=Math.max(0,Math.ceil((game.deadline-performance.now())/1000));
     const clockNode=$('#gameClock');
     if(clockNode) {clockNode.textContent=`${num(rem)} ث`;clockNode.parentElement.classList.toggle('urgent',rem<=8);}
+    const dial=$('.dial');
+    if(dial) {dial.style.setProperty('--p',String(Math.round((rem/Math.max(1,game.duration))*100)));dial.classList.toggle('urgent',rem<=8);}
+    const dialClock=$('#dialClock'); if(dialClock) dialClock.textContent=num(rem);
     if(rem===0) endTurn(true);
   }
   function endTurn(expired=false) {
@@ -890,7 +1032,7 @@
     if(game?.phase!=='playing') return;
     const target=selector&&$('#stageContent').querySelector(selector);
     if(target&&!target.disabled) target.focus({preventScroll:true});
-    else if(selector) ($('#stageContent .choices .choice:not(:disabled), #stageContent .memory-card:not(:disabled)')||$('#roundTitle'))?.focus({preventScroll:true});
+    else if(selector) ($('#stageContent .wpiece:not(:disabled), #stageContent .bookcard:not(:disabled)')||$('#roundTitle'))?.focus({preventScroll:true});
   }
   function penalty(reason,hint=false) {
     const {rd}=game;
@@ -910,9 +1052,8 @@
     game.completedItem={summary,earned}; paintSolved('[data-do="advance"]');
   }
   function paintSolved(focus=null) {
-    const {summary,earned}=game.completedItem;
-    const previous=renderPlay().replace('<section class="question-box">','<section class="question-box" inert>');
-    stageContent(`${previous}<div class="solved-actions"><strong>${esc(summary)} ${num(earned)} درجة</strong>${btn(game.itemIndex+1>=game.deck.length?'إنهاء دور المجموعة':'الجولة التالية','advance','','btn btn-primary')}</div>`,focus);
+    const {earned}=game.completedItem;
+    stageContent(renderPlay(true),focus);
     const clockNode=$('#gameClock'); if(clockNode) clockNode.textContent=`${num(Math.ceil(game.remaining/1000))} ث`;
     const stamp=`${game.teamIndex}:${game.itemIndex}`;
     if(game.celebratedStamp!==stamp){game.celebratedStamp=stamp;celebrate(earned,group(currentTeam().id)?.name);}
@@ -1062,13 +1203,185 @@
     const payload={action:'scores',program:BRAND,at:new Date().toISOString(),groups:state.groups.map(g=>({name:g.name,interactive:g.scores.interactive,reading:readingTotal(g),individual:g.scores.individual,achievement:g.scores.achievement,total:total(g)}))};
     notify('يجري رفع النتائج إلى الشيت…');
     try{
-      const res=await fetch(`${url}&payload=${encodeURIComponent(JSON.stringify(payload))}`,{cache:'no-store'});
+      const res=await fetch(`${url}&token=${encodeURIComponent(token())}&payload=${encodeURIComponent(JSON.stringify(payload))}`,{cache:'no-store'});
       const out=await res.json();
       notify(out&&out.ok?`رُفعت نتائج ${num(out.saved||state.groups.length)} مجموعة إلى الشيت.`:'لم يسجّل السكربت النتائج.');
     }catch{notify('تعذّر رفع النتائج. تحقق من الرابط والاتصال.');}
   }
 
-  /* Supervisor controls are local to this browser profile; there is no server. */
+  /* ===== الإشراف المشترك: الدرجات والإعدادات تتزامن بين أجهزة المشرفين عبر السكربت ===== */
+  const token=()=>session?.token||'';
+  let syncState={at:0,ok:false,message:'',busy:false};
+  let pushTimer=null, pollTimer=null;
+
+  function touchSettings(){state.settingsUpdatedAt=Date.now();}
+  function touchGroup(id){const g=group(id); if(g) g.updatedAt=Date.now();}
+  const sharedGroups=()=>state.groups.map(g=>({id:g.id,name:g.name,scores:{...g.scores},updatedAt:Number(g.updatedAt)||0}));
+  const sharedSettings=()=>({games:state.games,days:state.days,currentDay:state.currentDay,strategy:state.strategy,times:state.times,counts:state.counts,customGames:state.customGames,order:state.groups.map(g=>g.id),updatedAt:Number(state.settingsUpdatedAt)||0});
+  const syncLabel=()=>{
+    if(!remote.url) return 'حفظ محلي على هذا الجهاز';
+    if(syncState.busy) return 'يجري التزامن…';
+    if(syncState.ok) return `مشترك بين الأجهزة · آخر تزامن ${new Date(syncState.at).toLocaleTimeString('ar-SA-u-nu-latn',{hour:'2-digit',minute:'2-digit'})}`;
+    return syncState.at?'مشترك، وآخر محاولة لم تنجح':'مشترك، بانتظار أول تزامن';
+  };
+
+  /* دمج حالة السكربت مع حالة هذا الجهاز: الأحدث يفوز لكل مجموعة، والحذف يتبع ترتيب المجموعات في الإعدادات. */
+  function applyShared(shared){
+    if(!shared||typeof shared!=='object') return false;
+    const srvSettings=shared.settings&&typeof shared.settings==='object'?shared.settings:null;
+    const order=Array.isArray(srvSettings?.order)?srvSettings.order.filter(x=>typeof x==='string'):null;
+    let changed=false;
+    (Array.isArray(shared.groups)?shared.groups:[]).forEach(rec=>{
+      if(!rec||typeof rec.id!=='string') return;
+      const stamp=Number(rec.updatedAt)||0;
+      const local=group(rec.id);
+      if(!local){
+        if(order&&!order.includes(rec.id)) return;
+        if(state.groups.length>=60) return;
+        const scores=blankScores();
+        POINT_KEYS.forEach(k=>{scores[k]=clamp(rec.scores?.[k],0,999999,0);});
+        state.groups.push({id:clean(rec.id),name:clean(rec.name,80)||'مجموعة',members:[],scores,updatedAt:stamp});
+        changed=true; return;
+      }
+      if(stamp>(Number(local.updatedAt)||0)){
+        const name=clean(rec.name,80);
+        if(name&&name!==local.name){local.name=name;changed=true;}
+        POINT_KEYS.forEach(k=>{const v=clamp(rec.scores?.[k],0,999999,local.scores[k]); if(v!==local.scores[k]){local.scores[k]=v;changed=true;}});
+        local.updatedAt=stamp;
+      }
+    });
+    if(srvSettings && (Number(srvSettings.updatedAt)||0)>(Number(state.settingsUpdatedAt)||0)){
+      if(order){const keep=new Set(order);const before=state.groups.length;state.groups=state.groups.filter(g=>keep.has(g.id)||Number(g.updatedAt)>0);if(state.groups.length!==before)changed=true;}
+      if(Array.isArray(srvSettings.games)&&srvSettings.games.length){
+        state.games=state.games.map(g=>{const r=srvSettings.games.find(x=>x?.id===g.id);return r?{...g,title:clean(r.title)||g.title,desc:clean(r.desc,250),duration:clamp(r.duration,1,1800,g.duration),points:clamp(r.points,0,100,g.points)}:g;});
+      }
+      if(srvSettings.days&&typeof srvSettings.days==='object'){
+        for(let i=1;i<=DAYS;i++){const d=srvSettings.days[i];if(d&&d.title)state.days[i]={title:clean(d.title)||state.days[i].title,note:clean(d.note,400)};}
+      }
+      if(Array.isArray(srvSettings.customGames)) state.customGames=srvSettings.customGames.slice(0,30).filter(g=>g?.id).map(g=>({id:clean(g.id),title:clean(g.title)||'مسابقة مضافة',desc:clean(g.desc,250),duration:clamp(g.duration,1,1800,60),points:clamp(g.points,0,100,5)}));
+      if(Object.hasOwn(STRATEGIES,srvSettings.strategy)) state.strategy=srvSettings.strategy;
+      if(Array.isArray(srvSettings.times)) state.times=state.times.map((v,i)=>clamp(srvSettings.times[i],25,300,v));
+      if(Array.isArray(srvSettings.counts)) state.counts=state.counts.map((v,i)=>clamp(srvSettings.counts[i],1,12,v));
+      const day=clamp(srvSettings.currentDay,1,DAYS,state.currentDay);
+      if(day!==state.currentDay){state.currentDay=day;activeDay=day;changed=true;}
+      state.settingsUpdatedAt=Number(srvSettings.updatedAt)||state.settingsUpdatedAt;
+      changed=true;
+    }
+    if(changed){save(false);render();if($('#admin').open&&supervisor)renderAdmin();}
+    return changed;
+  }
+
+  function schedulePush(){
+    if(!remote.url) return;
+    clearTimeout(pushTimer);
+    pushTimer=setTimeout(()=>{pushShared(false);},1400);
+  }
+
+  async function pushShared(manual=false){
+    const url=remoteEndpoint('saveState');
+    if(!url) return false;
+    if(syncState.busy) return false;
+    syncState.busy=true;
+    const body=JSON.stringify({groups:sharedGroups(),settings:sharedSettings()});
+    const auth=encodeURIComponent(token());
+    const read=async res=>{
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      return res.json();
+    };
+    try{
+      let payload;
+      try{
+        const res=await fetch(url,{method:'POST',cache:'no-store',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'saveState',token:token(),payload:JSON.parse(body)})});
+        payload=await read(res);
+      }catch{
+        const res=await fetch(`${url}&token=${auth}&payload=${encodeURIComponent(body)}`,{cache:'no-store'});
+        payload=await read(res);
+      }
+      if(payload&&payload.ok){
+        syncState={at:Date.now(),ok:true,message:'حُفظت حالة المشرفين في الشيت.',busy:false};
+        if(payload.state) applyShared(payload.state);
+      } else if(payload&&payload.error==='auth'){
+        dropSession();
+        syncState={at:Date.now(),ok:false,message:'انتهت جلسة المشرف. سجّل الدخول من جديد بالاسم والرمز.',busy:false};
+      } else {
+        syncState={at:Date.now(),ok:false,message:'لم يحفظ السكربت حالة المشرفين.',busy:false};
+      }
+    }catch{
+      syncState={at:Date.now(),ok:false,message:'تعذّر رفع حالة المشرفين إلى السكربت.',busy:false};
+    }
+    if(manual) notify(syncState.message);
+    if($('#admin').open&&supervisor) renderAdmin();
+    return syncState.ok;
+  }
+
+  async function pullShared(manual=false){
+    const url=remoteEndpoint('state');
+    if(!url){if(manual) notify('أضف رابط السكربت أولًا.');return false;}
+    if(syncState.busy) return false;
+    syncState.busy=true;
+    try{
+      const res=await fetch(`${url}&token=${encodeURIComponent(token())}`,{cache:'no-store'});
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      const out=await res.json();
+      if(out&&out.ok){
+        const changed=applyShared(out.state);
+        syncState={at:Date.now(),ok:true,message:changed?'وصلت تحديثات من مشرف آخر.':'الحالة المشتركة محدّثة.',busy:false};
+      } else {
+        syncState={at:Date.now(),ok:false,message:'وصل رد السكربت بدون حالة مشتركة.',busy:false};
+      }
+    }catch{
+      syncState={at:Date.now(),ok:false,message:'تعذّر جلب الحالة المشتركة من السكربت.',busy:false};
+    }
+    if(manual) notify(syncState.message);
+    if($('#admin').open&&supervisor) renderAdmin();
+    return syncState.ok;
+  }
+
+  function dropSession(){
+    session=null; supervisor=false; setStored(SESSION_KEY,'');
+    if(game) game.operator=false;
+    render(); if($('#admin').open) renderAdmin();
+  }
+  async function signIn(form, fd){
+    const display=form.querySelector('.form-status'), submit=form.querySelector('[type=submit]');
+    const name=clean(fd.get('name'),80), pass=String(fd.get('code')||'').trim();
+    if(!name||!pass){display.textContent='اكتب الاسم والرمز.';return;}
+    if(!remote.url){display.textContent='اربط الموقع بالسكربت أولًا من تبويب الربط.';return;}
+    submit.disabled=true; display.textContent='يجري التحقق…';
+    try{
+      const res=await fetch(`${remoteEndpoint('login')}&name=${encodeURIComponent(name)}&code=${encodeURIComponent(pass)}`,{cache:'no-store'});
+      const out=await res.json();
+      if(out&&out.ok&&out.token){
+        session={name:clean(out.name)||name,token:out.token,at:Date.now()};
+        setStored(SESSION_KEY,JSON.stringify(session));
+        supervisor=true; render(); renderAdmin(); notify(`أهلًا ${session.name}.`);
+        pullShared(false);
+        return;
+      }
+      const messages={noUser:'لا يوجد مشرف بهذا الاسم في تبويب «المشرفون».',badCode:'الرمز غير صحيح.',suspended:'هذا الحساب موقوف. راجع مدير البرنامج.',name:'اكتب اسم المشرف.'};
+      display.textContent=messages[out&&out.error]||'تعذّر تسجيل الدخول. راجع مدير البرنامج.';
+      submit.disabled=false;
+    }catch{
+      display.textContent='تعذّر الاتصال بالسكربت. تحقق من الرابط والاتصال.';
+      submit.disabled=false;
+    }
+  }
+  async function signOut(){
+    const t=token();
+    if(t&&remote.url){try{await fetch(`${remoteEndpoint('logout')}&token=${encodeURIComponent(t)}`,{cache:'no-store'});}catch{}}
+    dropSession(); notify('خرجت من لوحة المشرفين.');
+  }
+  function startSharedPolling(){
+    clearInterval(pollTimer);
+    pollTimer=setInterval(()=>{
+      if(!remote.url) return;
+      if(document.hidden) return;
+      if(!$('#admin').open) return;
+      pullShared(false);
+    },45000);
+  }
+
+  /* لوحة التحكم تعمل على هذا المتصفح، والبيانات المشتركة تُحفظ في الشيت عند ربط السكربت. */
   const ADMIN_TABS={setup:'المجموعات والأيام',settings:'المسابقات والمستويات',bank:'بنك الأسئلة',scores:'الدرجات',connect:'الربط بالسكربت',data:'ملف الإنجاز والحفظ'};
   function openAdmin(which) {
     if(which && Object.hasOwn(ADMIN_TABS,which)) tab=which;
@@ -1083,14 +1396,19 @@
   function renderAdmin(focus=null) {
     const el=$('#adminContent');
     if(!supervisor) {
-      el.innerHTML=`<div class="access-panel"><span class="tile-icon tone-leaf">${icon('quiz')}</span><h3>${lockVerifier?'دخول المشرف':'إعداد المشرف على هذا الجهاز'}</h3>
-        <p>الدرجات والإعدادات محفوظة في هذا المتصفح فقط. قفل الإشراف يحمي واجهة التحرير على هذا الجهاز؛ لا توجد حسابات مشتركة بين الأجهزة.</p>
+      el.innerHTML=remote.url?`<div class="access-panel"><span class="tile-icon tone-leaf">${icon('quiz')}</span><h3>دخول المشرفين</h3>
+        <p>ادخل باسمك ورمزك. الحسابات يضيفها مدير البرنامج في تبويب «المشرفون» داخل الشيت، ويبقى دخولك محفوظًا على هذا الجهاز حتى تخرج بنفسك.</p>
+        <form data-form="login" class="access-form"><label>اسم المشرف<input type="text" name="name" class="input" autocomplete="username" maxlength="80" required></label>
+          <label>الرمز<input type="password" name="code" class="input" autocomplete="current-password" maxlength="120" required></label>
+          <p class="form-status" role="status"></p><button type="submit" class="btn btn-primary">دخول</button></form></div>`
+      :`<div class="access-panel"><span class="tile-icon tone-leaf">${icon('quiz')}</span><h3>${lockVerifier?'دخول المشرف':'إعداد المشرف على هذا الجهاز'}</h3>
+        <p>الموقع غير مربوط بالشيت بعد، والدرجات محفوظة في هذا المتصفح فقط. اربط السكربت من تبويب الربط ليصبح لكل مشرف اسم ورمز ودخول من أي جهاز.</p>
         ${!globalThis.crypto?.subtle?'<p class="empty">افتح الموقع عبر HTTPS أو على جهاز العرض محليًا لإعداد القفل.</p>':`<form data-form="unlock" class="access-form"><label>كلمة مرور الإشراف<input type="password" name="phrase" class="input" autocomplete="${lockVerifier?'current-password':'new-password'}" minlength="8" maxlength="200" required></label>
           ${lockVerifier?'':'<label>أعد إدخال كلمة المرور<input type="password" name="confirm" class="input" autocomplete="new-password" minlength="8" maxlength="200" required></label>'}
           <p class="form-status" role="status"></p><button type="submit" class="btn btn-primary">${lockVerifier?'دخول':'إعداد وفتح اللوحة'}</button></form>`}</div>`;
     } else {
       const tabs=Object.entries(ADMIN_TABS).map(([key,label])=>btn(label,'admin-tab',`${attr('key',key)} aria-pressed="${tab===key}"`,'admin-tab')).join('');
-      el.innerHTML=`<div class="admin-caption"><span class="badge">وضع المشرف · حفظ محلي</span>${btn('قفل التحرير','lock-admin','','btn btn-secondary btn-small')}</div>
+      el.innerHTML=`<div class="admin-caption"><span class="badge">${session?`المشرف ${esc(session.name)} · `:''}${esc(syncLabel())}</span>${remote.url?btn('مزامنة الآن','sync-now','','btn btn-secondary btn-small'):''}${btn(session?'خروج':'قفل التحرير','lock-admin','','btn btn-secondary btn-small')}</div>
         <nav class="admin-tabs" aria-label="أقسام لوحة التحكم">${tabs}</nav><div class="admin-pane">${({setup:editSetup,settings:editSettings,bank:editBank,scores:editScores,connect:editConnect,data:editData})[tab]()}</div>`;
     }
     if(focus) {el.scrollTop=0;el.querySelector(focus)?.focus({preventScroll:true});}
@@ -1147,12 +1465,17 @@
   }
   function editConnect() {
     const status=remote.url?(remote.lastOk?'مربوط ويجلب البيانات':'مربوط، وآخر محاولة لم تنجح'):'غير مربوط بعد';
+    const shared=remote.url?syncLabel():'يتزامن تلقائيًا بعد ربط السكربت.';
     return adminBox('ربط الموقع بسكربت Google Apps Script','الصق رابط النشر (Web app) بعد نشر السكربت. يجلب الموقع من الشيت: الجمل، الكلمات، الذاكرة، المرادفات، النصوص، القصة وأسئلتها.',
       `<form data-form="connect" class="record"><label class="edit-field"><span>رابط السكربت</span><input class="input" name="url" type="url" value="${esc(remote.url)}" placeholder="https://script.google.com/macros/s/…/exec" maxlength="600" dir="ltr"></label>
-      <div class="button-row">${submitBtn('حفظ الرابط')}${btn('اختبار وجلب البيانات','sync-remote','','btn btn-secondary btn-small')}${btn('رفع النتائج إلى الشيت','push-scores','','btn btn-secondary btn-small')}</div>
+      <div class="button-row">${submitBtn('حفظ الرابط')}${btn('مزامنة الآن','sync-now','','btn btn-secondary btn-small')}${btn('اختبار وجلب البيانات','sync-remote','','btn btn-secondary btn-small')}${btn('رفع النتائج إلى الشيت','push-scores','','btn btn-secondary btn-small')}</div>
       <p class="subtext">الحالة: ${esc(status)}${remote.lastSync?` · آخر تحديث ${esc(new Date(remote.lastSync).toLocaleString('ar-SA-u-nu-latn'))}`:''}</p>
+      <p class="subtext">الإشراف المشترك: ${esc(shared)}</p>
       <p class="subtext">تبويبات الشيت: الجمل (النص، المستوى) · الكلمات (الكلمة، اللغز، المستوى) · الذاكرة (الكلمات، المستوى) · المرادفات (الكلمة، المرادف، البدائل، المستوى) · النصوص (النص، المستوى) · القصة (النص) · أسئلة القصة (السؤال). المستوى: الأول أو الثاني أو الثالث.</p>
       ${remote.message?`<p class="subtext">${esc(remote.message)}</p>`:''}</form>`)+
+      adminBox('الإشراف من أكثر من جهاز','عند ربط السكربت تُحفظ الدرجات والإعدادات في تبويب «الحالة» داخل الشيت، فيراها كل مشرف على جهازه. المشرفون يُضافون في تبويب «المشرفون» بالاسم والرمز، ويبقى دخول كل مشرف محفوظًا على جهازه حتى يخرج بنفسه.',
+      `<div class="admin-records"><div class="record-line"><strong>المجموعات المشتركة</strong><span>${num(state.groups.length)}</span></div><div class="record-line"><strong>آخر تزامن</strong><span>${syncState.at?esc(new Date(syncState.at).toLocaleString('ar-SA-u-nu-latn')):'—'}</span></div><div class="record-line"><strong>الرسالة</strong><span>${esc(syncState.message||'لا رسالة بعد')}</span></div></div>
+      <p class="subtext">أسماء المشاركين تبقى على جهاز المشرف ولا تُرفع إلى الشيت.</p>`)+
       adminBox('المحتوى الحالي','ما يعرضه الموقع الآن. عند ربط السكربت يصبح الشيت هو المصدر.',
       `<div class="admin-records">${Object.entries(BANKS).map(([k,b])=>`<div class="record-line"><strong>${b.name}</strong><span>${num(state[k].length)}</span></div>`).join('')}<div class="record-line"><strong>أسئلة القصة</strong><span>${num(state.questions.length)}</span></div></div>`);
   }
@@ -1171,7 +1494,7 @@
   }
   const confirmLocal=text=>window.confirm(text);
   function afterEdit(text='حُفظ التعديل.',rerender=true) {
-    save(); render(); if(rerender)renderAdmin(); notify(text);
+    touchSettings(); save(); render(); if(rerender)renderAdmin(); notify(text);
   }
   async function unlock(form, fd) {
     const display=form.querySelector('.form-status'), submit=form.querySelector('[type=submit]');
@@ -1199,6 +1522,7 @@
     if(!name) return;
     e.preventDefault();const data=new FormData(f),id=f.dataset.id;
     if(name==='unlock') {await unlock(f,data);return;}
+    if(name==='login') {await signIn(f,data);return;}
     if(!supervisor) return;
     const val=(key,max=100)=>clean(data.get(key),max);
     const int=(key,min,max,df)=>clamp(data.get(key),min,max,df);
@@ -1209,8 +1533,8 @@
     }
     if(name==='edit-group'||name==='add-group') {
       const n=val('name',80); if(!n)return;
-      if(name==='edit-group') {const g=group(id);if(!g)return;g.name=n;g.members=val('members',8100).split(/\r?\n/u).map(x=>clean(x,80)).filter(Boolean).slice(0,100);}
-      else {if(state.groups.length>=60)return notify('وصلت إلى الحد الأقصى للمجموعات.');state.groups.push({id:uid(),name:n,members:[],scores:blankScores()});}
+      if(name==='edit-group') {const g=group(id);if(!g)return;g.name=n;g.updatedAt=Date.now();g.members=val('members',8100).split(/\r?\n/u).map(x=>clean(x,80)).filter(Boolean).slice(0,100);}
+      else {if(state.groups.length>=60)return notify('وصلت إلى الحد الأقصى للمجموعات.');state.groups.push({id:uid(),name:n,members:[],scores:blankScores(),updatedAt:Date.now()});}
     } else if(name==='current-day') {state.currentDay=int('day',1,DAYS,1); activeDay=state.currentDay;}
     else if(name==='edit-day') {if(!state.days[id]||!val('title'))return;state.days[id]={title:val('title'),note:val('note',400)};}
     else if(name==='levels') {
@@ -1232,6 +1556,7 @@
       if(url&&!/^https:\/\/script\.google\.com\//u.test(url)) return notify('الصق رابط script.google.com كما يظهر بعد النشر.');
       remote={...remote,url,message:url?'حُفظ الرابط. اضغط «اختبار وجلب البيانات».':'أُزيل الربط بالسكربت.',lastOk:url?remote.lastOk:false};
       setStored(REMOTE_KEY,JSON.stringify(remote));
+      if(url) pullShared(false);
     } else if(name==='story') state.story=val('story',12000);
     else if(name==='edit-question'||name==='add-question') {
       const text=val('question',500);if(!text)return;
@@ -1301,8 +1626,9 @@
         if(!supervisor||!$('#admin').open) return;
         if(action==='admin-tab'&&Object.hasOwn(ADMIN_TABS,key)) {tab=key;renderAdmin('.admin-tab[aria-pressed="true"]');return;}
         if(action==='bank-tab'&&(['reading',...Object.keys(BANKS)].includes(key))) {selectedBank=key;renderAdmin('.bank-tabs .admin-tab[aria-pressed="true"]');return;}
-        if(action==='lock-admin') {supervisor=false;render();renderAdmin();return;}
+        if(action==='lock-admin') {if(session){await signOut();return;}supervisor=false;render();renderAdmin();return;}
         if(action==='sync-remote') {await syncRemote(true);return;}
+        if(action==='sync-now') {await pullShared(true);await pushShared(false);return;}
         if(action==='push-scores') {await pushScores();return;}
         if(action==='backup') {downloadBackup();return;}
         if(action==='export-html') {downloadPermanent();return;}
@@ -1373,6 +1699,8 @@
     } catch(e) {if(e.name!=='AbortError')notify('تعذّر ربط ملف النسخ الاحتياطي.');}
   }
 
-  if(remote.url) syncRemote(false);
+  if(remote.url) {syncRemote(false);pullShared(false);}
+  startSharedPolling();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&remote.url)pullShared(false);});
   render();
 })();
