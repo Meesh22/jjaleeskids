@@ -374,3 +374,55 @@ body:has(.stage-stack.playing) .world-foot{display:none}
   .stage-stack.playing{display:block !important}
   .stage-stack.playing .mkstage{display:grid !important;place-items:start center !important}
 }
+
+/* ===== لوحة عريضة للكمبيوتر: العالم نفسه يملأ الشاشة (1440×844) ===== */
+.phone[data-wide="1"]{border-radius:0}
+.phone[data-wide="1"] .nav{padding:0 44px}
+.phone[data-wide="1"] .hintline{font-size:13px}
+.phone[data-wide="1"] .hud{font-size:12px;gap:12px}
+.phone[data-wide="1"] .head .kick{font-size:10px}
+.phone[data-wide="1"] .head h1{font-size:32px}
+.phone[data-wide="1"] .head .motto{font-size:12px}
+
+/* w1 */
+.phone.w1[data-wide="1"] .head{inset-inline:420px}
+.phone.w1[data-wide="1"] .hud{inset-inline:360px}
+.phone.w1[data-wide="1"] .plaque{top:152px}
+.phone.w1[data-wide="1"] .lever{inset-inline-start:52px}
+.phone.w1[data-wide="1"] .casecap{inset-inline:60px;font-size:11px}
+.phone.w1[data-wide="1"] .hintline{inset-inline:320px}
+.phone.w1[data-wide="1"] .bonus{inset-inline-end:150px;top:330px;font-size:12px;height:30px}
+
+/* w2 */
+.phone.w2[data-wide="1"] .hud{inset-inline:44px}
+.phone.w2[data-wide="1"] .signwrap{left:44px;width:186px}
+.phone.w2[data-wide="1"] .sign h1{font-size:24px}
+.phone.w2[data-wide="1"] .sign .motto{font-size:10px}
+.phone.w2[data-wide="1"] .clue{width:210px}
+.phone.w2[data-wide="1"] .clue p{font-size:16px}
+.phone.w2[data-wide="1"] .hintline{inset-inline:320px}
+.phone.w2[data-wide="1"] .ribbon{top:214px;font-size:15px}
+
+/* w3 */
+.phone.w3[data-wide="1"] .head{left:60px;width:360px}
+.phone.w3[data-wide="1"] .hud{left:60px}
+.phone.w3[data-wide="1"] .flag{left:60px;top:392px}
+.phone.w3[data-wide="1"] .hintline{inset-inline:340px}
+.phone.w3[data-wide="1"] .bonus{left:60px;top:640px;font-size:12px;height:30px}
+
+/* w4 */
+.phone.w4[data-wide="1"] .hintline{inset-inline:300px}
+.phone.w4[data-wide="1"] .bonus{inset-inline-start:70px;top:548px;font-size:12px;height:30px}
+
+/* w5 */
+.phone.w5[data-wide="1"] .hintline{inset-inline:340px}
+.phone.w5[data-wide="1"] .bonus{inset-inline-start:70px;top:800px;font-size:12px;height:30px}
+.phone.w5[data-wide="1"] .stamp{font-size:26px;padding:10px 22px}
+
+/* w6 */
+.phone.w6[data-wide="1"] .hintline{inset-inline:340px}
+.phone.w6[data-wide="1"] .bonus{inset-inline-start:70px;top:746px;font-size:12px;height:30px}
+
+@media (min-width:900px){
+  .stage-stack.playing .mkstage{overflow:hidden}
+}

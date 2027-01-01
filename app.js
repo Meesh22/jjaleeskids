@@ -882,10 +882,15 @@
       points: game.config.points,
       team: group(currentTeam().id)?.name || '',
       round: (game.itemIndex || 0) + 1,
-      rounds: (game.deck || []).length || 1
+      rounds: (game.deck || []).length || 1,
+      wide: wideStage()
     };
     try { return window.MK[room](rd, st); } catch (e) { console.warn('MKFAIL', room, e && e.message); return ''; }
   }
+  /* على الشاشات العريضة تُرسم العوالم بلوحة عريضة 1440×844 بدل لوحة الجوال،
+     فتمتلئ الشاشة بالعالم بدل شريط ضيق في الوسط. */
+  const WIDE_MIN = 900, WIDE_W = 1440, WIDE_H = 844;
+  function wideStage() { return window.innerWidth >= WIDE_MIN; }
   function fitWorldCanvas() {
     document.querySelectorAll('.mkstage').forEach(stage => {
       const ph = stage.querySelector('.phone');
@@ -895,7 +900,18 @@
       const vw = window.innerWidth, vh = window.innerHeight;
       const barEl = document.querySelector('.wactions, .solved-actions');
       const reserve = barEl ? Math.ceil(barEl.getBoundingClientRect().height) : 0;
-      if (vw >= 700) {
+      const wide = ph.dataset.wide === '1';
+      if (wide) {
+        ph.style.width = WIDE_W + 'px';
+        ph.style.height = WIDE_H + 'px';
+        const kk = Math.max(0.3, Math.min(2.2, Math.min((vw - 24) / WIDE_W, (vh - (reserve ? reserve + 20 : 12)) / WIDE_H)));
+        document.documentElement.style.setProperty('--phw', Math.round(WIDE_W * kk) + 'px');
+        document.documentElement.style.setProperty('--edge', '0px');
+        ph.style.transform = '';
+        ph.style.transformOrigin = '';
+        ph.style.zoom = String(kk);
+        stage.style.height = (WIDE_H * kk) + 'px';
+      } else if (vw >= 700) {
         const kk = Math.max(0.45, Math.min(2.2, (vh - (reserve ? reserve + 12 : 8)) / 844));
         const phw = Math.round(390 * kk);
         const edge = Math.max(8, Math.round((vw - (598 + phw)) / 2));
@@ -914,7 +930,15 @@
       }
     });
   }
-  window.addEventListener('resize', fitWorldCanvas);
+  let lastWideMode = wideStage();
+  window.addEventListener('resize', () => {
+    const w = wideStage();
+    if (w !== lastWideMode) {
+      lastWideMode = w;
+      if (game && (game.phase === 'playing' || game.phase === 'solved')) { paintPlay(); return; }
+    }
+    fitWorldCanvas();
+  });
   function renderPlay(solved = false) {
     const {rd,config,def}=game;
     const team=currentTeam();
