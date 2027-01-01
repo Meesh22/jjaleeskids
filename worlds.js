@@ -81,9 +81,9 @@ window.MK = (() => {
     let l1 = sentence, l2 = '';
     if (sentence.length > 22) { const mid = Math.ceil(rd.answer.length / 2); l1 = rd.answer.slice(0, mid).join(' '); l2 = rd.answer.slice(mid).join(' '); }
     const win = st.solved
-      ? T(206, l2 ? 742 : 752, 13, '#1A262E', l1) + (l2 ? T(206, 760, 13, '#1A262E', l2) : '') + T(176, 790, 7.5, '#B4772F', 'مطبعة الورشة', 'middle', 800, 'Cairo, sans-serif')
-        + '<g transform="rotate(-8 262 782)"><rect x="238" y="770" width="50" height="20" rx="3" fill="none" stroke="#D2704A" stroke-width="1.5"/></g>'
-        + T(263, 784, 9.5, '#D2704A', 'أحسنتم', 'middle', 800, 'Cairo, sans-serif')
+      ? T(236, l2 ? 742 : 754, 12.5, '#1A262E', l1) + (l2 ? T(236, 759, 12.5, '#1A262E', l2) : '')
+        + '<g transform="rotate(-8 262 780)"><rect x="236" y="770" width="52" height="19" rx="3" fill="none" stroke="#D2704A" stroke-width="1.5"/></g>'
+        + T(262, 784, 9, '#D2704A', 'أحسنتم', 'middle', 800, 'Cairo, sans-serif')
       : '';
     return wrap('workshop', slots + tray + win, chrome + bonus(st), st);
   }
