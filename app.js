@@ -893,6 +893,10 @@
       const vw = window.innerWidth, vh = window.innerHeight;
       if (vw >= 700) {
         const kk = Math.max(0.45, Math.min(2.2, (vh - 8) / 844));
+        const phw = Math.round(390 * kk);
+        const edge = Math.max(8, Math.round((vw - (598 + phw)) / 2));
+        document.documentElement.style.setProperty('--phw', phw + 'px');
+        document.documentElement.style.setProperty('--edge', edge + 'px');
         ph.style.zoom = '1';
         ph.style.transform = `scale(${kk})`;
         ph.style.transformOrigin = 'center top';
