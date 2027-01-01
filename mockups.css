@@ -351,19 +351,26 @@ body:has(.stage-stack.playing) .stage-stack.playing{margin-top:0}
 .stage-stack.playing .mkstage{place-items:start center}
 
 
+
+/* ====== أثناء اللعب: لا لوحات معلومات، فقط العالم وأزرار اللعب ====== */
+body:has(.stage-stack.playing) .world-aside{display:none !important}
+body:has(.stage-stack.playing) .world-hero{display:none}
+body:has(.stage-stack.playing) .world-foot{display:none}
+
 @media (min-width:940px){
-  /* لوحة المشرف ولوحة الأزرار مثبتتان على الجانبين بهوامش خارجية متساوية */
-  body:has(.stage-stack.playing) .world-aside{
-    display:block;position:fixed;left:var(--edge,16px);top:0;width:300px;max-width:300px;
-    height:100vh;overflow:auto;z-index:20;margin:0;
-  }
+  /* سطح المكتب: العالم في الوسط وأزرار اللعب شريط تحته، ولا شيء يغطي المشهد */
+  body:has(.stage-stack.playing) .world-body{display:block;max-width:none;margin:0}
+  body:has(.stage-stack.playing) #stageContent{display:block}
   body:has(.stage-stack.playing) .wactions,
   body:has(.stage-stack.playing) .solved-actions{
-    position:fixed;right:var(--edge,16px);left:auto;top:50%;bottom:auto;transform:translateY(-50%);
-    width:250px;flex-direction:column;align-items:stretch;border-radius:16px;
-    border:1px solid rgba(255,255,255,.12);padding:14px;
-    background:rgba(18,20,22,.82);box-shadow:0 10px 30px rgba(0,0,0,.35);
+    position:static;inset:auto;transform:none;width:auto;max-width:520px;
+    margin:10px auto 0;flex-direction:row;justify-content:center;
+    border-radius:14px;border:1px solid rgba(255,255,255,.12);padding:10px 14px;
+    background:rgba(18,20,22,.82);box-shadow:0 8px 24px rgba(0,0,0,.30);
   }
-  body:has(.stage-stack.playing) .wactions .btn,
-  body:has(.stage-stack.playing) .solved-actions .btn{width:100%}
+}
+
+@media (min-width:940px){
+  .stage-stack.playing{display:block !important}
+  .stage-stack.playing .mkstage{display:grid !important;place-items:start center !important}
 }

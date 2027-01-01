@@ -891,8 +891,10 @@
       const r = stage.getBoundingClientRect();
       if (!r.width) return;
       const vw = window.innerWidth, vh = window.innerHeight;
+      const barEl = document.querySelector('.wactions, .solved-actions');
+      const reserve = barEl ? Math.ceil(barEl.getBoundingClientRect().height) : 0;
       if (vw >= 700) {
-        const kk = Math.max(0.45, Math.min(2.2, (vh - 8) / 844));
+        const kk = Math.max(0.45, Math.min(2.2, (vh - (reserve ? reserve + 12 : 8)) / 844));
         const phw = Math.round(390 * kk);
         const edge = Math.max(8, Math.round((vw - (598 + phw)) / 2));
         document.documentElement.style.setProperty('--phw', phw + 'px');
@@ -902,9 +904,7 @@
         ph.style.transformOrigin = 'center top';
         stage.style.height = (844 * kk) + 'px';
       } else {
-        const bar = document.querySelector('.wactions, .solved-actions');
-        const reserve = bar ? Math.ceil(bar.getBoundingClientRect().height) + 8 : 0;
-        const useReserve = window.innerWidth < 940 ? reserve : 0;
+        const useReserve = reserve ? reserve + 8 : 0;
         const k = Math.max(0.35, Math.min(2.2, Math.min(vw / 390, (vh - useReserve) / 844)));
         ph.style.transform = '';
         ph.style.zoom = String(k);
