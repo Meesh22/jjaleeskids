@@ -292,12 +292,10 @@ input[type="checkbox"],input[type="radio"] {accent-color:var(--green);width:1rem
 .notice {display:none;position:fixed;z-index:10;inset-inline:1rem;bottom:1rem;margin-inline:auto;max-width:520px;background:var(--green);color:white;padding:.6rem .85rem;border-radius:12px;box-shadow:var(--shadow-md);text-align:center;font-size:.9rem;pointer-events:none}
 .notice.visible {display:block}
 dialog > .notice {position:absolute;z-index:4;bottom:.5rem;opacity:.98}
-.stage {--stage-bg:#eef3e8;--stage-accent:#284f40;width:min(930px,calc(100% - 1.65rem))}
+.stage {--stage-bg:#eef3e8;--stage-accent:#284f40}
 .stage[data-mood=sand] {--stage-bg:#f9efd8;--stage-accent:#73501d}
 .stage[data-mood=sky] {--stage-bg:#e4eef5;--stage-accent:#204d65}
 .stage[data-mood=plum] {--stage-bg:#f2eaf5;--stage-accent:#69436c}
-.stage .dialog-head {background:var(--stage-bg)}
-.stage .dialog-head :is(h2,.eyebrow) {color:var(--stage-accent)}
 .stage-stack {display:grid;gap:.8rem}
 .stage-description {color:var(--text-muted)}
 .stage-levels,.group-picks {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
@@ -488,4 +486,181 @@ dialog > .notice {position:absolute;z-index:4;bottom:.5rem;opacity:.98}
   .results-table th,.results-table td {padding:.3rem .25rem}
   .celebrate-card {padding:.75rem 1.1rem}
   .celebrate-card strong {font-size:1rem}
+}
+
+/* ===== جو الموقع: ورق عاجي هادئ بلمسة خضراء وذهبية ===== */
+body {
+  background:
+    radial-gradient(ellipse at 88% -6%, #eaf0e2 0, transparent 46rem),
+    radial-gradient(ellipse at 6% 104%, #f4ead4 0, transparent 42rem),
+    var(--bg-paper);
+}
+body::before {
+  content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:radial-gradient(rgba(23,62,52,.06) 1px,transparent 1px);
+  background-size:24px 24px;opacity:.5;
+}
+.topbar {border-bottom:1px solid rgba(196,164,73,.24)}
+.hero {box-shadow:0 14px 40px rgba(23,62,52,.16), inset 0 1px 0 rgba(255,255,255,.06)}
+
+/* ===== غرف الألعاب: ثيم لكل مسابقة داخل هوية جليس ===== */
+.stage {--room-deep:#173e34;--room-wash:#eef4e6;--room-line:#dbe4d2;--room-accent:rgba(196,164,73,.5);--room-radius:18px}
+.stage[data-room="workshop"] {--room-deep:#57431f;--room-wash:#f8f1de;--room-line:#eadfc2;--room-accent:rgba(196,164,73,.55);--room-radius:12px}
+.stage[data-room="garden"] {--room-deep:#2c5636;--room-wash:#edf4e4;--room-line:#d9e6cd;--room-accent:rgba(143,176,106,.5);--room-radius:24px}
+.stage[data-room="sky"] {--room-deep:#1b4a5a;--room-wash:#e8f1f4;--room-line:#d2e1e7;--room-accent:rgba(127,179,196,.5);--room-radius:26px}
+.stage[data-room="cards"] {--room-deep:#4a3350;--room-wash:#f2ecf4;--room-line:#e3d7e7;--room-accent:rgba(183,155,192,.5);--room-radius:14px}
+.stage[data-room="meanings"] {--room-deep:#6b3b2a;--room-wash:#f8ece5;--room-line:#eed8cb;--room-accent:rgba(215,154,114,.5);--room-radius:10px}
+.stage[data-room="clock"] {--room-deep:#173e34;--room-wash:#e9f0ea;--room-line:#d5e1d7;--room-accent:rgba(196,164,73,.5);--room-radius:20px}
+.stage[data-room] {background:var(--room-wash)}
+.stage[data-room] .world-bar {background:var(--room-deep);color:#fffdf6}
+.stage[data-room] .world-id h2 {color:#fffdf6}
+.stage[data-room] .world-id .eyebrow {color:#eedfb4}
+
+
+
+
+
+.stage[data-room] .btn-primary {background:var(--room-deep);border-color:var(--room-deep)}
+.stage[data-room] .btn-primary:hover {filter:brightness(1.12)}
+.stage[data-room] .question-box {background:#fffdf7;border-color:var(--room-line)}
+.stage[data-room] .game-status > div {background:#fffdf7;border-color:var(--room-line)}
+.stage[data-room] .timer-box {background:var(--room-wash)!important;border-color:var(--room-line)!important}
+.stage[data-room] .choice {border-color:var(--room-line)}
+.stage[data-room] .choice:hover:not(:disabled) {border-color:var(--room-deep);background:var(--room-wash)}
+.stage[data-room] .solved-actions {background:var(--room-wash);border-color:var(--room-line)}
+@media (max-width:670px) {
+}
+
+/* ===== صفحة كل لعبة: عالم كامل بدل نافذة فوق الصفحة ===== */
+html.room-view {background:var(--bg-paper)}
+.world {position:relative;display:flex;flex-direction:column;flex:1;min-height:100vh;min-height:100dvh;overflow:clip;background:var(--room-wash,#eef4e6);color:var(--text-main)}
+.world-scene {position:absolute;inset:0 0 auto 0;z-index:0;pointer-events:none;
+  -webkit-mask-image:linear-gradient(180deg,#000 0 50%,transparent 100%);
+  mask-image:linear-gradient(180deg,#000 0 50%,transparent 100%)}
+.world-scene > svg {display:block;width:100%;height:auto}
+.world-bar {position:sticky;top:0;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.58rem clamp(.7rem,4vw,2rem);background:var(--room-deep,#173e34);color:#fffdf6;box-shadow:0 8px 22px rgba(12,34,29,.18)}
+.world-back,.world-home {display:inline-flex;align-items:center;gap:.28rem;min-height:38px;padding:.26rem .7rem;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fffdf6;text-decoration:none;font-size:.79rem;font-weight:800;white-space:nowrap}
+.world-back span {line-height:1}
+.world-back:hover,.world-home:hover {background:rgba(255,255,255,.24)}
+.world-id {text-align:center;min-width:0;flex:1}
+.world-id .eyebrow {color:#eedfb4;font-size:.71rem;margin:0}
+.world-id h2 {font-family:'Amiri',Georgia,serif;font-size:clamp(.98rem,2.4vw,1.32rem);font-weight:700;line-height:1.3;color:#fffdf6;overflow-wrap:anywhere}
+.world-inner {position:relative;z-index:1;width:min(1060px,calc(100% - 2.2rem));margin-inline:auto;padding:clamp(.85rem,3vw,1.7rem) 0 clamp(1.2rem,4vw,2rem);display:flex;flex-direction:column;gap:clamp(.7rem,2vw,1.05rem);flex:1}
+.world-hero {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:clamp(.65rem,2vw,1.25rem);padding:clamp(.8rem,2.4vw,1.35rem);border:1px solid var(--room-line,#dbe4d2);border-radius:var(--room-radius,18px);background:rgba(255,253,246,.9);box-shadow:0 12px 32px rgba(20,45,38,.09)}
+.world-art {width:clamp(72px,13vw,118px);aspect-ratio:11/8;display:grid;place-items:center;overflow:hidden;border:1px solid var(--room-line,#dbe4d2);border-radius:calc(var(--room-radius,18px) - 6px);background:var(--room-wash,#eef4e6)}
+.world-art > svg {width:100%;height:100%;display:block}
+.world-hero-text {min-width:0}
+.world-kicker {font-size:.72rem;font-weight:800;letter-spacing:.04em;color:var(--room-deep,#173e34);opacity:.72}
+.world-name {font-family:'Amiri',Georgia,serif;font-size:clamp(1.55rem,4.2vw,2.5rem);line-height:1.2;color:var(--room-deep,#173e34);outline:none;margin:.08rem 0 .16rem}
+.world-motto {color:var(--room-deep,#173e34);font-weight:700;font-size:clamp(.83rem,2vw,.94rem);line-height:1.65}
+.world-line {color:var(--text-muted);font-size:.8rem;margin-top:.18rem}
+.world-count {align-self:start;font-size:.72rem;font-weight:800;color:var(--room-deep,#173e34);background:rgba(255,255,255,.72);border:1px solid var(--room-line,#dbe4d2);border-radius:999px;padding:.28rem .66rem;white-space:nowrap;text-align:center}
+.world-content {display:grid;gap:clamp(.6rem,2vw,.95rem);min-width:0}
+.world-content > * {min-width:0}
+.world .stage-description {color:var(--text-muted);font-size:.88rem}
+
+/* أثناء اللعب يصغر البانر ويبقى اسم الغرفة في الأعلى */
+.world:is([data-phase="playing"],[data-phase="solved"],[data-phase="turnEnd"],[data-phase="finish"]) .world-hero {padding:.42rem .7rem;gap:.6rem;border-radius:calc(var(--room-radius,18px) - 4px)}
+.world:is([data-phase="playing"],[data-phase="solved"],[data-phase="turnEnd"],[data-phase="finish"]) .world-art {width:46px;border-radius:8px}
+.world:is([data-phase="playing"],[data-phase="solved"],[data-phase="turnEnd"],[data-phase="finish"]) .world-name {font-size:1.02rem;margin:0}
+.world:is([data-phase="playing"],[data-phase="solved"],[data-phase="turnEnd"],[data-phase="finish"]) :is(.world-line,.world-count,.world-kicker) {display:none}
+
+/* طابع كل غرفة */
+.world[data-room="workshop"] .world-name {border-bottom:2px dashed rgba(122,90,30,.3);display:inline-block;padding-bottom:.08rem}
+.world[data-room="workshop"] .world-hero {background:rgba(255,251,240,.93)}
+.world[data-room="garden"] .world-art {border-radius:26px 10px 26px 10px}
+.world[data-room="garden"] .world-name {color:#26512f}
+.world[data-room="sky"] .world-art {border-radius:50%}
+.world[data-room="sky"] .world-hero {background:rgba(250,253,255,.9)}
+.world[data-room="cards"] .world-art {transform:rotate(-2deg);box-shadow:5px 5px 0 rgba(74,51,80,.13)}
+.world[data-room="meanings"] .world-art {border-radius:58px 58px 12px 12px}
+.world[data-room="meanings"] .world-name {letter-spacing:.005em}
+.world[data-room="clock"] .world-hero {box-shadow:inset 0 0 0 4px rgba(196,164,73,.18),0 12px 32px rgba(20,45,38,.09)}
+.world[data-room="clock"] .world-art {border-radius:50%}
+
+@media (max-width:760px) {
+  .world-inner {width:calc(100% - 1.3rem);padding-top:.7rem}
+  .world-hero {grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.6rem}
+  .world-count {grid-column:1/-1;justify-self:start;white-space:normal}
+  .world-name {font-size:clamp(1.3rem,6vw,1.9rem)}
+  .world-motto {font-size:.8rem}
+  .world-line {font-size:.74rem}
+  .world-back,.world-home {font-size:.72rem;padding:.22rem .55rem;min-height:34px}
+  .world-bar {padding:.45rem .6rem;gap:.4rem}
+}
+
+/* خلفية كل عالم: نسيج ولون يظهران كاملين على أي مقاس شاشة */
+.world[data-room="workshop"] {background-image:
+  repeating-linear-gradient(180deg,rgba(122,90,30,.07) 0 1px,transparent 1px 92px),
+  radial-gradient(ellipse at 88% -12%,#f7e8c6 0,transparent 58%),
+  linear-gradient(180deg,#f8f1de,#fcf7ec 62%,#f5ecd6)}
+.world[data-room="garden"] {background-image:
+  radial-gradient(circle at 12% 6%,#e2eed3 0,transparent 44%),
+  radial-gradient(circle at 92% 84%,#e8f1db 0,transparent 48%),
+  repeating-linear-gradient(45deg,rgba(120,160,100,.06) 0 1px,transparent 1px 28px),
+  linear-gradient(180deg,#edf4e4,#f5f9ee)}
+.world[data-room="sky"] {background-image:
+  radial-gradient(circle at 78% 5%,#f6edd4 0,transparent 32%),
+  repeating-radial-gradient(circle at 14% 18%,rgba(157,191,204,.22) 0 1px,transparent 1px 38px),
+  linear-gradient(180deg,#e8f1f4,#eef5f7 55%,#e2edf1)}
+.world[data-room="cards"] {background-image:
+  repeating-linear-gradient(90deg,rgba(74,51,80,.05) 0 1px,transparent 1px 68px),
+  repeating-linear-gradient(0deg,rgba(74,51,80,.05) 0 1px,transparent 1px 68px),
+  radial-gradient(ellipse at 8% -6%,#efe4f2 0,transparent 52%),
+  linear-gradient(180deg,#f2ecf4,#f8f3f9)}
+.world[data-room="meanings"] {background-image:
+  repeating-linear-gradient(90deg,rgba(169,111,76,.08) 0 1px,transparent 1px 132px),
+  radial-gradient(ellipse at 50% -18%,#f7ddcb 0,transparent 56%),
+  linear-gradient(180deg,#f8ece5,#fcf4ef)}
+.world[data-room="clock"] {background-image:
+  repeating-radial-gradient(circle at 86% 6%,rgba(120,150,130,.16) 0 1px,transparent 1px 62px),
+  radial-gradient(ellipse at 8% 92%,#e3ece2 0,transparent 50%),
+  linear-gradient(180deg,#e9f0ea,#f2f7f0)}
+.world-scene {opacity:.5}
+.world::after {content:'';position:absolute;inset:auto 0 0 0;height:min(42vh,340px);z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,transparent,rgba(23,62,52,.05) 62%,rgba(23,62,52,.11))}
+.world[data-room="workshop"]::after {background:linear-gradient(180deg,transparent,rgba(87,67,31,.06) 60%,rgba(87,67,31,.13))}
+.world[data-room="meanings"]::after {background:linear-gradient(180deg,transparent,rgba(107,59,42,.06) 60%,rgba(107,59,42,.13))}
+.world[data-room="cards"]::after {background:linear-gradient(180deg,transparent,rgba(74,51,80,.06) 60%,rgba(74,51,80,.13))}
+.world[data-room="sky"]::after {background:linear-gradient(180deg,transparent,rgba(27,74,90,.05) 60%,rgba(27,74,90,.12))}
+.world[data-room="garden"]::after {background:linear-gradient(180deg,transparent,rgba(44,86,54,.06) 60%,rgba(44,86,54,.13))}
+.world-back-arrow {width:15px;height:15px;flex:none}
+.world-foot {margin-top:auto;padding-top:1.4rem;text-align:center;font-size:.72rem;color:var(--text-muted);opacity:.85}
+.world-foot span {margin-inline:.25rem;color:var(--room-deep,#173e34);opacity:.6}
+@media (max-width:760px) {.world-foot {font-size:.66rem;padding-top:1rem}}
+
+/* ===== تنظيم شاشة الكمبيوتر: عمود جانبي يملأ الفراغ بمعلومات متوازنة ===== */
+.world-body {display:grid;gap:clamp(.7rem,2vw,1rem);align-items:start;min-width:0}
+.world-aside {display:grid;gap:.6rem;min-width:0}
+.aside-card {background:rgba(255,253,246,.93);border:1px solid var(--room-line,#dbe4d2);border-radius:calc(var(--room-radius,18px) - 2px);padding:.72rem .85rem}
+.aside-card h3 {font-size:.9rem;color:var(--room-deep,#173e34);margin-bottom:.4rem}
+.aside-steps {display:grid;gap:.3rem;margin-inline-start:1.05rem;font-size:.8rem;color:var(--text-main);line-height:1.55}
+.aside-steps li::marker {color:var(--room-deep,#173e34);font-weight:800}
+.aside-facts {display:grid;gap:.28rem;font-size:.8rem;list-style:none}
+.aside-facts li {display:flex;justify-content:space-between;gap:.5rem;border-bottom:1px dashed var(--room-line,#dbe4d2);padding-bottom:.24rem}
+.aside-facts li:last-child {border-bottom:0;padding-bottom:0}
+.aside-facts span {color:var(--text-muted)}
+.aside-facts strong {color:var(--room-deep,#173e34);font-variant-numeric:tabular-nums}
+.aside-standings {display:grid;gap:.28rem;font-size:.82rem;list-style:none}
+.aside-standings li {display:grid;grid-template-columns:1.35rem minmax(0,1fr) auto;gap:.45rem;align-items:center}
+.aside-rank {width:1.3rem;height:1.3rem;border-radius:50%;background:var(--room-wash,#eef4e6);display:grid;place-items:center;font-size:.7rem;font-weight:800;color:var(--room-deep,#173e34)}
+.aside-name {overflow-wrap:anywhere;color:var(--text-main);font-weight:700}
+.aside-standings strong {color:var(--room-deep,#173e34);font-variant-numeric:tabular-nums}
+@media (min-width:940px) {
+  .world-body {grid-template-columns:minmax(0,1.6fr) minmax(300px,.9fr)}
+  .world-aside {position:sticky;top:4.6rem}
+  .world-inner {width:min(1180px,calc(100% - 3rem))}
+}
+.aside-samples {display:grid;gap:.28rem;font-size:.79rem;color:var(--text-main);margin-inline-start:1rem;line-height:1.55}
+.aside-samples li::marker {color:var(--room-deep,#173e34)}
+.aside-note {font-size:.7rem;color:var(--text-muted);margin-top:.35rem}
+.world-body {margin-block:auto}
+@media (min-width:940px) {
+  .world-body .stage-stack {gap:1rem}
+  .world-body .game-field {padding:.7rem .9rem .8rem}
+  .world-body .stage-levels label,.world-body .mode-row label {min-height:46px;padding:.4rem .55rem;font-size:.85rem}
+  .world-body .match-brief {padding:.62rem .8rem;font-size:.82rem}
+  .world-body .button-row .btn {min-height:49px;padding:.6rem 1.7rem}
+  .world-body .practice-note {padding:.55rem .7rem;font-size:.83rem}
+  .world-body .turn-ready {padding:1.4rem .6rem}
 }

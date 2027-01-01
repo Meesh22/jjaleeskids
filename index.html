@@ -60,7 +60,7 @@
       <div class="hero-glow" aria-hidden="true"></div>
       <div class="hero-content">
         <div class="hero-text">
-          <p class="hero-kicker"><span class="kicker-line" aria-hidden="true"></span> أسبوعان · <span>٨</span> أيام مع الكتاب</p>
+          <p class="hero-kicker"><span class="kicker-line" aria-hidden="true"></span> أسبوعان · <span>8</span> أيام مع الكتاب</p>
           <h1 id="heroTitle" tabindex="-1">فرسان القراءة</h1>
           <p class="hero-subtitle">نقرأ، نلعب، ونتنافس بالنقاط في برنامج قرائي ممتع.</p>
         </div>
@@ -130,13 +130,37 @@
     </header>
     <div id="adminContent" class="dialog-content"></div>
   </dialog>
-  <dialog id="stage" class="club-dialog stage" aria-labelledby="stageTitle">
-    <header class="dialog-head">
-      <div><p class="eyebrow" id="stageTheme"></p><h2 id="stageTitle">المسابقة</h2></div>
-      <button type="button" class="icon-btn" data-do="exit-game" aria-label="الخروج من المسابقة" title="خروج">×</button>
+  <section id="stage" class="world stage" hidden aria-labelledby="stageTitle">
+    <div class="world-scene" id="worldScene" aria-hidden="true"></div>
+    <header class="world-bar">
+      <a class="world-back" href="#interactive" data-do="exit-game" data-href="#interactive">
+        <svg class="world-back-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+        <span>المسابقات</span>
+      </a>
+      <div class="world-id">
+        <p class="eyebrow" id="stageTheme">المسابقة</p>
+        <h2 id="stageTitle">العالم</h2>
+      </div>
+      <a class="world-home" href="#home" data-do="exit-game" data-href="#home">الرئيسية</a>
     </header>
-    <div id="stageContent" class="dialog-content"></div>
-  </dialog>
+    <div class="world-inner">
+      <div class="world-hero">
+        <div class="world-art" id="worldArt" aria-hidden="true"></div>
+        <div class="world-hero-text">
+          <p class="world-kicker" id="worldKicker"></p>
+          <h1 class="world-name" id="worldName" tabindex="-1"></h1>
+          <p class="world-motto" id="worldMotto"></p>
+          <p class="world-line" id="worldLine"></p>
+        </div>
+        <p class="world-count" id="worldCount"></p>
+      </div>
+      <div class="world-body">
+        <div id="stageContent" class="world-content"></div>
+        <aside id="worldAside" class="world-aside" aria-label="معلومات العالم"></aside>
+      </div>
+      <p class="world-foot">فرسان القراءة <span aria-hidden="true">·</span> بهوية نادي جليس <span aria-hidden="true">·</span> جمعية التنمية الأهلية بالمريديسية</p>
+    </div>
+  </section>
   <div id="notice" class="notice" aria-live="polite" role="status"></div>
   <script src="data.js"></script>
   <script src="app.js?v=r270-firsaan" defer></script>
