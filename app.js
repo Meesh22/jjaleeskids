@@ -867,7 +867,7 @@
   }
   /* شاشة العالم من النموذج المعتمد: الرسم نفسه والقطع الحية فوقه.
      مطفأة حتى تُضبط مواضع القطع وأغطيتها وتطابق النموذج. */
-  const USE_MOCKUP_STAGE = false;
+  const USE_MOCKUP_STAGE = true;
   function mkStage(type, room, solved) {
     if (!USE_MOCKUP_STAGE || !window.MK || !window.MK[room]) return '';
     const rd = game.rd;
@@ -876,18 +876,33 @@
       feedback: [rd.feedback, game.rd && (game.config.points - rd.available) ? `(${num(game.config.points - rd.available)} خصم)` : ''].filter(Boolean).join(' '),
       counter: game.def.type === 'sentence' ? `${num(rd.pool.length - [...rd.fixed, ...rd.selected].length)} قطعة` : '',
       remaining: Math.max(0, Math.ceil(((game.deadline || performance.now()) - performance.now()) / 1000)),
-      total: game.duration || 60
+      total: game.duration || 60,
+      points: game.config.points,
+      team: group(currentTeam().id)?.name || '',
+      round: (game.itemIndex || 0) + 1,
+      rounds: (game.deck || []).length || 1
     };
-    try { return window.MK[room](rd, st); } catch (e) { return ''; }
+    try { return window.MK[room](rd, st); } catch (e) { console.warn('MKFAIL', room, e && e.message); return ''; }
   }
   function fitWorldCanvas() {
     document.querySelectorAll('.mkstage').forEach(stage => {
       const ph = stage.querySelector('.phone');
       if (!ph) return;
       const r = stage.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      const k = Math.min(r.width / 390, r.height / 844);
-      ph.style.zoom = String(Math.max(0.35, Math.min(2.2, k)));
+      if (!r.width) return;
+      const vw = window.innerWidth, vh = window.innerHeight;
+      if (vw >= 700) {
+        const kk = Math.max(0.45, Math.min(2.2, (vh - 28) / 844));
+        ph.style.zoom = '1';
+        ph.style.transform = `scale(${kk})`;
+        ph.style.transformOrigin = 'center top';
+        stage.style.height = (844 * kk) + 'px';
+      } else {
+        const k = Math.max(0.35, Math.min(2.2, Math.min(vw / 390, vh / 844)));
+        ph.style.transform = '';
+        ph.style.zoom = String(k);
+        stage.style.height = (844 * k) + 'px';
+      }
     });
   }
   window.addEventListener('resize', fitWorldCanvas);
@@ -961,12 +976,6 @@
     const mk = mkStage(type, room, solved);
     if (mk) {
       return `<div class="stage-stack playing wplay" data-room="${room}"${solved?' data-solved="1"':''}>
-        <div class="whud">
-          <span class="whud-turn">دور <b>${esc(group(team.id)?.name||'')}</b></span>
-          <span class="whud-timer${rem<=8?' urgent':''}"><b id="gameClock" role="timer">${num(rem)}</b><i>ث</i></span>
-          <span class="whud-round"><b id="roundScore" data-score="${rd.available}">${num(rd.available)}</b><i>من ${num(config.points)}</i></span>
-          <span class="whud-total"><b id="teamScore" data-score="${team.earned+team.manual}">${num(team.earned+team.manual)}</b><i>مجموع</i></span>
-        </div>
         <div class="mkstage"${solved?' inert':''}>${mk}</div>
         <div class="wactions">${mainActions}${btn('تلميح −1','hint',(lock||rd.mismatch)?'disabled':'','btn btn-quiet btn-small')}${btn('تخطي الجولة','skip',solved?'disabled':'','btn btn-quiet btn-small')}</div>
         ${solvedBar}${manual}
@@ -1056,7 +1065,8 @@
     stageContent(renderPlay(true),focus);
     const clockNode=$('#gameClock'); if(clockNode) clockNode.textContent=`${num(Math.ceil(game.remaining/1000))} ث`;
     const stamp=`${game.teamIndex}:${game.itemIndex}`;
-    if(game.celebratedStamp!==stamp){game.celebratedStamp=stamp;celebrate(earned,group(currentTeam().id)?.name);}
+    const mockStage=Boolean($('#stageContent .mkstage'));
+    if(!mockStage&&game.celebratedStamp!==stamp){game.celebratedStamp=stamp;celebrate(earned,group(currentTeam().id)?.name);}
   }
   function awardDirect(points) {
     if(!game.operator||!supervisor||!Number.isInteger(points)||points<1||points>10)return;
