@@ -1,0 +1,353 @@
+/* شاشات العوالم: أنماط النماذج المعتمدة كما هي (مولّدة من mockups/wN.html) */
+.mkstage{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;border-radius:18px}
+.mkstage .phone{width:390px;height:844px;flex:none;transform-origin:center center;box-shadow:none;border-radius:20px}
+.mkstage .phone .scene>svg{position:absolute;inset:0;width:100%;height:100%}
+.phone .live{position:absolute;inset:0;z-index:5}
+.phone .hit{cursor:pointer}
+.phone .hit:focus-visible{outline:none}
+.phone .hit:focus-visible rect,.phone .hit:focus-visible circle{stroke:#FFD79A;stroke-width:3}
+.phone .btn-inworld{cursor:pointer}
+.phone .lever.hit{cursor:pointer;pointer-events:auto}
+.phone .textfield{font-family:'Amiri',Georgia,serif;font-weight:700;fill:#2E2416}
+
+/* ===== w1 ===== */
+/* ================= العالم الأول · ورشة الحكايات =================
+   اللعبة نفسها داخل العالم: السطر على سرير المكبس، الحروف قطع
+   تُسحب من الصندوق، والذراع يطبع الورقة التي تُنشر على الحبل. */
+.phone.w1 {
+  --paper: #F7EDD9; --gold: #D9A445; --terra: #D2704A; --muted: #8C9AA1;
+  background: #0E1A21;
+}
+.w1 .scene {position: absolute; inset: 0; z-index: 0}
+.w1 .scene > svg {width: 100%; height: 100%; display: block}
+
+/* ---------- شريط علوي رقيق ---------- */
+.w1 .nav {position: absolute; top: 0; inset-inline: 0; height: 46px; z-index: 8; display: flex; align-items: center; justify-content: space-between; padding: 0 16px}
+.w1 .navlink {color: #8FA2AC; display: grid; place-items: center; width: 26px; height: 26px}
+.w1 .navlink svg {width: 17px; height: 17px}
+.w1 .navlabel {font-size: 10px; font-weight: 600; letter-spacing: .1em; color: #6F838D}
+
+/* ---------- ترويسة مركزية ---------- */
+.w1 .head {position: absolute; top: 44px; inset-inline: 24px; z-index: 6; text-align: center}
+.w1 .head .kick {font-size: 8.5px; font-weight: 800; letter-spacing: .22em; color: var(--gold); opacity: .85}
+.w1 .head h1 {font-family: 'Amiri', serif; font-size: 27px; line-height: 1.2; color: #F7EDD9; margin-top: 3px}
+.w1 .head .motto {font-size: 10px; color: #93A6AF; margin-top: 3px}
+
+/* ---------- سطر الحالة ---------- */
+.w1 .hud {position: absolute; top: 126px; inset-inline: 20px; z-index: 6; display: flex; align-items: center; justify-content: center; gap: 9px;
+  font-size: 10px; font-weight: 600; color: #B9C7CD}
+.w1 .hud span {white-space: nowrap}
+.w1 .hud b {color: #F7EDD9; font-weight: 800}
+.w1 .hud i {width: 3px; height: 3px; border-radius: 50%; background: var(--gold); opacity: .7; flex: none}
+.w1 .hud .t b {color: var(--gold)}
+
+/* ---------- لوحة نحاسية على العارضة ---------- */
+.w1 .plaque {position: absolute; top: 145px; inset-inline-start: 50%; transform: translateX(-50%); z-index: 6;
+  font-size: 8.5px; font-weight: 800; letter-spacing: .12em; color: #FBE9C4;
+  padding: 3px 12px; border-radius: 4px;
+  background: linear-gradient(180deg, #A9812F, #7A5A1D);
+  box-shadow: inset 0 1px 0 rgba(255, 235, 190, .5), 0 2px 6px rgba(0, 0, 0, .35)}
+
+/* ---------- ذراع المكبس ---------- */
+.w1 .lever {position: absolute; top: 174px; inset-inline-start: 22px; z-index: 7; width: 44px; height: 150px; pointer-events: none}
+.w1 .lever .rod {position: absolute; left: 50%; top: 12px; width: 6px; height: 104px; margin-left: -3px; border-radius: 4px;
+  background: linear-gradient(90deg, #7A5A1D, #EFC886 42%, #A9812F); box-shadow: 0 3px 8px rgba(0, 0, 0, .45)}
+.w1 .lever .ball {position: absolute; left: 50%; top: 0; width: 27px; height: 27px; margin-left: -13.5px; border-radius: 50%;
+  background: radial-gradient(circle at 33% 27%, #FDEAB6, #D9A445 55%, #8A6222);
+  box-shadow: 0 5px 12px rgba(0, 0, 0, .5), inset 0 2px 0 rgba(255, 245, 215, .65)}
+.w1 .lever .ring {position: absolute; left: 50%; top: -7px; width: 41px; height: 41px; margin-left: -20.5px; border-radius: 50%;
+  border: 1.5px solid rgba(217, 164, 69, .5)}
+.w1 .lever .glow {position: absolute; left: 50%; top: -14px; width: 62px; height: 62px; margin-left: -31px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(217, 164, 69, .38), transparent 68%)}
+.w1 .lever .bolt {position: absolute; left: 50%; bottom: 0; width: 15px; height: 15px; margin-left: -7.5px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #E7C078, #8A6222); box-shadow: 0 2px 5px rgba(0, 0, 0, .5)}
+.w1 .lever.down .ball {top: 58px}
+.w1 .lever.down .rod {height: 56px}
+.w1 .lever.down .ring {top: 51px; opacity: .3}
+.w1 .lever.down .glow {opacity: .2}
+
+/* ---------- تسمية الصندوق ---------- */
+.w1 .casecap {position: absolute; top: 486px; inset-inline: 24px; z-index: 6; display: flex; justify-content: space-between;
+  font-size: 8.5px; font-weight: 700; letter-spacing: .1em; color: #7E9199}
+.w1 .casecap b {color: #C0CDD2}
+
+/* ---------- سطر التلميح ---------- */
+.w1 .hintline {position: absolute; top: 624px; inset-inline: 24px; z-index: 6; text-align: center; font-size: 10px; color: #93A6AF; line-height: 1.6}
+.w1 .hintline b {color: #E7C078; font-weight: 700}
+
+/* ---------- شارة النقاط ---------- */
+.w1 .bonus {position: absolute; top: 322px; inset-inline-end: 56px; z-index: 8; display: inline-flex; align-items: center; gap: 5px;
+  height: 26px; padding: 0 11px; border-radius: 999px; font-size: 10.5px; font-weight: 800; color: #3A2A08;
+  background: linear-gradient(180deg, #FBE3A6, #D9A445); box-shadow: 0 6px 16px rgba(217, 164, 69, .4)}
+
+/* ===== w2 ===== */
+/* ================= العالم الثاني · بستان الحروف =================
+   الحروف حصى في البستان، والكلمة تُبنى على طريق ترابي،
+   وكل حرف يصحّ موضعه يُنبِت زهرة على جانب الطريق. */
+.phone.w2 {background: #E9F0DF}
+.w2 .scene {position: absolute; inset: 0; z-index: 0}
+.w2 .scene > svg {width: 100%; height: 100%; display: block}
+
+.w2 .nav {position: absolute; top: 0; inset-inline: 0; height: 46px; z-index: 8; display: flex; align-items: center; justify-content: space-between; padding: 0 16px}
+.w2 .navlink {width: 30px; height: 30px; display: grid; place-items: center; border-radius: 999px;
+  background: rgba(255, 252, 242, .8); color: #4E6349; box-shadow: 0 2px 6px rgba(60, 70, 40, .14)}
+.w2 .navlink svg {width: 15px; height: 15px}
+.w2 .navlabel {font-size: 9.5px; font-weight: 700; letter-spacing: .1em; color: #6E8360}
+
+.w2 .hud {position: absolute; top: 52px; inset-inline: 20px; z-index: 6; display: flex; align-items: center; gap: 8px;
+  font-size: 9.5px; font-weight: 700; color: #5D7355}
+.w2 .hud span {white-space: nowrap; background: rgba(255, 252, 242, .72); padding: 4px 9px; border-radius: 999px;
+  box-shadow: 0 1px 4px rgba(60, 70, 40, .1)}
+.w2 .hud b {color: #2F4A2A}
+.w2 .hud .t b {color: #B9742E}
+.w2 .hud .grow {flex: 1; background: none; box-shadow: none; padding: 0}
+
+.w2 .signwrap {position: absolute; top: 80px; left: 14px; z-index: 6; width: 142px}
+.w2 .sign {padding: 9px 12px 10px; border-radius: 4px; transform: rotate(-2.5deg);
+  background: linear-gradient(180deg, #B98553, #A2703F);
+  box-shadow: 0 10px 20px rgba(60, 45, 20, .28), inset 0 1px 0 rgba(255, 232, 200, .35)}
+.w2 .sign .kick {font-size: 7.5px; font-weight: 800; letter-spacing: .2em; color: #F6E3C4; opacity: .85}
+.w2 .sign h1 {font-family: 'Amiri', serif; font-size: 19px; line-height: 1.25; color: #FFF6E4; margin-top: 1px}
+.w2 .sign .motto {font-size: 8.5px; color: #F0DCBC; margin-top: 3px; line-height: 1.45}
+
+.w2 .clue {position: absolute; top: 196px; left: 50%; transform: translateX(-50%) rotate(1.5deg); z-index: 6;
+  width: 148px; padding: 7px 10px 9px; border-radius: 3px; text-align: center;
+  background: #FFFCF2; box-shadow: 0 8px 18px rgba(60, 45, 20, .22)}
+.w2 .clue .tip {display: block; margin-top: 5px; padding-top: 5px; border-top: 1px dashed #DCCDB0; font-size: 8px; font-weight: 700; color: #6E8360; line-height: 1.5}
+.w2 .clue .tip b {color: #B9742E}
+.w2 .clue::before {content: ''; position: absolute; top: 5px; left: 50%; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #E7C078, #8A6222); box-shadow: 0 1px 3px rgba(80, 60, 30, .4)}
+.w2 .clue small {display: block; font-size: 7.5px; font-weight: 800; letter-spacing: .14em; color: #B9742E}
+.w2 .clue p {font-family: 'Amiri', serif; font-size: 13.5px; color: #33452C; margin-top: 3px; line-height: 1.5}
+
+.w2 .bonus {position: absolute; top: 604px; left: 26px; z-index: 8; height: 26px; display: inline-flex; align-items: center; gap: 5px;
+  padding: 0 11px; border-radius: 999px; font-size: 10.5px; font-weight: 800; color: #3B2A0A;
+  background: linear-gradient(180deg, #FFE3A8, #E8B44C); box-shadow: 0 6px 14px rgba(190, 140, 50, .35)}
+.w2 .ribbon {position: absolute; top: 206px; left: 50%; transform: translateX(-50%) rotate(-2deg); z-index: 7;
+  padding: 5px 16px; border-radius: 3px; font-family: 'Cairo', sans-serif; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  color: #FFF6E4; background: linear-gradient(180deg, #E1765A, #C25A40); box-shadow: 0 6px 14px rgba(150, 60, 40, .3)}
+.w2 .hintline {position: absolute; top: 700px; inset-inline: 24px; z-index: 6; text-align: center; font-size: 10px; font-weight: 600; color: #4F6547;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .5)}
+.w2 .hintline b {color: #B9742E}
+
+/* ===== w3 ===== */
+/* ================= العالم الثالث · سماء الحروف =================
+   منطاد يجرّ شريطًا ورقيًا فيه كلمة ناقصة، والحروف طيور ورق
+   تحمل حروفها؛ كل حرف يصيب مكانه يرفع المنطاد طبقة سحاب. */
+.phone.w3 {background: #CFE9F6}
+.w3 .scene {position: absolute; inset: 0; z-index: 0}
+.w3 .scene > svg {width: 100%; height: 100%; display: block}
+
+.w3 .nav {position: absolute; top: 0; inset-inline: 0; height: 46px; z-index: 8; display: flex; align-items: center; justify-content: space-between; padding: 0 16px}
+.w3 .navlink {width: 30px; height: 30px; display: grid; place-items: center; border-radius: 999px;
+  background: rgba(255, 255, 255, .62); color: #33607A; box-shadow: 0 2px 6px rgba(40, 80, 110, .12)}
+.w3 .navlink svg {width: 15px; height: 15px}
+.w3 .navlabel {font-size: 9.5px; font-weight: 700; letter-spacing: .1em; color: #4E7C96}
+
+.w3 .head {position: absolute; top: 52px; left: 20px; width: 168px; z-index: 6}
+.w3 .head .kick {font-size: 8px; font-weight: 800; letter-spacing: .2em; color: #C87A4E}
+.w3 .head h1 {font-family: 'Amiri', serif; font-size: 25px; line-height: 1.2; color: #1E3D50; margin-top: 2px}
+.w3 .head .motto {font-size: 9.5px; color: #4E7C96; margin-top: 3px; line-height: 1.5}
+
+.w3 .hud {position: absolute; top: 148px; left: 20px; z-index: 6; display: flex; flex-direction: column; gap: 4px;
+  font-size: 9.5px; font-weight: 700; color: #3E6C86}
+.w3 .hud b {color: #1E3D50; font-weight: 800}
+.w3 .hud .t b {color: #C87A4E}
+
+.w3 .flag {position: absolute; top: 392px; left: 34px; z-index: 7; padding: 4px 12px; border-radius: 3px;
+  font-family: 'Cairo', sans-serif; font-size: 10.5px; font-weight: 800; color: #FFF7E6;
+  background: linear-gradient(180deg, #E1765A, #C25A40); box-shadow: 0 6px 14px rgba(150, 60, 40, .28)}
+.w3 .bonus {position: absolute; top: 632px; left: 24px; z-index: 8; height: 26px; display: inline-flex; align-items: center; gap: 5px;
+  padding: 0 11px; border-radius: 999px; font-size: 10.5px; font-weight: 800; color: #4A3208;
+  background: linear-gradient(180deg, #FFE7AE, #EFC168); box-shadow: 0 6px 14px rgba(190, 150, 60, .3)}
+.w3 .hintline {position: absolute; top: 664px; inset-inline: 26px; z-index: 6; text-align: center; font-size: 10px; font-weight: 600; color: #2F5C76}
+.w3 .hintline b {color: #C87A4E}
+
+/* ===== w4 ===== */
+/* ================= العالم الرابع · مكتبة الحكايات =================
+   طاولة قراءة خشبية في مكتبة ليلية، البطاقات كتب مقلوبة على الطاولة،
+   وكل زوج متطابق يُشعل فانوسًا معلّقًا فوق الطاولة. */
+.phone.w4 {background: #241A13}
+.w4 .scene {position: absolute; inset: 0; z-index: 0}
+.w4 .scene > svg {width: 100%; height: 100%; display: block}
+
+.w4 .nav {position: absolute; top: 0; inset-inline: 0; height: 46px; z-index: 8; display: flex; align-items: center; justify-content: space-between; padding: 0 16px}
+.w4 .navlink {color: #C9AE86; display: grid; place-items: center; width: 26px; height: 26px}
+.w4 .navlink svg {width: 17px; height: 17px}
+.w4 .navlabel {font-size: 10px; font-weight: 600; letter-spacing: .1em; color: #9C8461}
+
+.w4 .head {position: absolute; top: 52px; inset-inline: 30px; z-index: 6; text-align: center}
+.w4 .head .kick {font-size: 8px; font-weight: 800; letter-spacing: .22em; color: #D9A445}
+.w4 .head h1 {font-family: 'Amiri', serif; font-size: 25px; line-height: 1.2; color: #F7E9CE; margin-top: 2px}
+.w4 .head .motto {font-size: 9.5px; color: #B49B76; margin-top: 2px}
+
+.w4 .hud {position: absolute; top: 128px; inset-inline: 24px; z-index: 6; display: flex; align-items: center; justify-content: center; gap: 9px;
+  font-size: 9.5px; font-weight: 700; color: #C4AC86}
+.w4 .hud i {width: 3px; height: 3px; border-radius: 50%; background: #D9A445; opacity: .8}
+.w4 .hud b {color: #F7E9CE; font-weight: 800}
+.w4 .hud .t b {color: #E7B96A}
+
+.w4 .bonus {position: absolute; top: 540px; inset-inline-start: 34px; z-index: 8; height: 26px; display: inline-flex; align-items: center; gap: 5px;
+  padding: 0 11px; border-radius: 999px; font-size: 10.5px; font-weight: 800; color: #3B2A0A;
+  background: linear-gradient(180deg, #FBE3A6, #D9A445); box-shadow: 0 6px 14px rgba(217, 164, 69, .3)}
+.w4 .hintline {position: absolute; top: 766px; inset-inline: 26px; z-index: 6; text-align: center; font-size: 10px; font-weight: 600; color: #C4AC86; line-height: 1.6}
+.w4 .hintline b {color: #E7B96A}
+
+/* ===== w5 ===== */
+/* ================= العالم الخامس · ميزان المعاني =================
+   ميزان نحاسي في سوق نهاري، الكلمة على كفة، والمرادفات حجارة على
+   الطاولة؛ الحجر الصحيح يوازن الكفتين ويُشعل ضوءًا. */
+.phone.w5 {background: #FBF1DE}
+.w5 .scene {position: absolute; inset: 0; z-index: 0}
+.w5 .scene > svg {width: 100%; height: 100%; display: block}
+
+.w5 .nav {position: absolute; top: 0; inset-inline: 0; height: 46px; z-index: 8; display: flex; align-items: center; justify-content: space-between; padding: 0 16px}
+.w5 .navlink {width: 30px; height: 30px; display: grid; place-items: center; border-radius: 999px;
+  background: rgba(255, 250, 240, .78); color: #8A5A2E; box-shadow: 0 2px 6px rgba(120, 80, 40, .14)}
+.w5 .navlink svg {width: 15px; height: 15px}
+.w5 .navlabel {font-size: 9.5px; font-weight: 700; letter-spacing: .1em; color: #8A6A44}
+
+.w5 .head {position: absolute; top: 150px; inset-inline: 30px; z-index: 6; text-align: center}
+.w5 .head .kick {font-size: 8px; font-weight: 800; letter-spacing: .22em; color: #C25A40}
+.w5 .head h1 {font-family: 'Amiri', serif; font-size: 25px; line-height: 1.2; color: #4A2E16; margin-top: 2px}
+.w5 .head .motto {font-size: 9.5px; color: #8A6A44; margin-top: 2px}
+
+.w5 .hud {position: absolute; top: 226px; inset-inline: 24px; z-index: 6; display: flex; align-items: center; justify-content: center; gap: 9px;
+  font-size: 9.5px; font-weight: 700; color: #8A6A44}
+.w5 .hud i {width: 3px; height: 3px; border-radius: 50%; background: #C25A40; opacity: .8}
+.w5 .hud b {color: #4A2E16; font-weight: 800}
+.w5 .hud .t b {color: #B4502E}
+
+.w5 .bonus {position: absolute; top: 800px; inset-inline-start: 30px; z-index: 8; height: 26px; display: inline-flex; align-items: center; gap: 5px;
+  padding: 0 11px; border-radius: 999px; font-size: 10.5px; font-weight: 800; color: #3B2A0A;
+  background: linear-gradient(180deg, #FBE3A6, #D9A445); box-shadow: 0 6px 14px rgba(200, 150, 60, .32)}
+.w5 .hintline {position: absolute; top: 762px; inset-inline: 26px; z-index: 6; text-align: center; font-size: 10px; font-weight: 600; color: #FFF1D9; text-shadow: 0 1px 3px rgba(60, 30, 10, .5); line-height: 1.6}
+.w5 .hintline b {color: #FBE3A6; border-bottom: 1px solid rgba(251, 227, 166, .55); padding-bottom: 1px}
+.w5 .stamp {position: absolute; top: 330px; left: 50%; transform: translateX(-50%) rotate(-5deg); z-index: 7;
+  padding: 4px 14px; border: 2px solid #C25A40; border-radius: 4px; color: #C25A40;
+  font-family: 'Cairo', sans-serif; font-size: 12px; font-weight: 800; letter-spacing: .08em; background: rgba(255, 248, 235, .85)}
+
+/* ===== w6 ===== */
+/* ================= العالم السادس · برج الساعة =================
+   ساعة البرج هي العدّاد: قوس ذهبي يلتف مع القراءة، والنص على
+   مدرج أمامها، ومقياس الصوت على الطاولة. */
+.phone.w6 {background: #14323A}
+.w6 .scene {position: absolute; inset: 0; z-index: 0}
+.w6 .scene > svg {width: 100%; height: 100%; display: block}
+
+.w6 .nav {position: absolute; top: 0; inset-inline: 0; height: 46px; z-index: 8; display: flex; align-items: center; justify-content: space-between; padding: 0 16px}
+.w6 .navlink {color: #9FC3C9; display: grid; place-items: center; width: 26px; height: 26px}
+.w6 .navlink svg {width: 17px; height: 17px}
+.w6 .navlabel {font-size: 10px; font-weight: 600; letter-spacing: .1em; color: #7FA6AE}
+
+.w6 .head {position: absolute; top: 50px; inset-inline: 30px; z-index: 6; text-align: center}
+.w6 .head .kick {font-size: 8px; font-weight: 800; letter-spacing: .22em; color: #D9A445}
+.w6 .head h1 {font-family: 'Amiri', serif; font-size: 25px; line-height: 1.2; color: #F4ECDA; margin-top: 2px}
+.w6 .head .motto {font-size: 9.5px; color: #9FC3C9; margin-top: 2px}
+
+.w6 .hud {position: absolute; top: 128px; inset-inline: 20px; z-index: 6; display: flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 9.5px; font-weight: 700; color: #A9C8CE}
+.w6 .hud i {width: 3px; height: 3px; border-radius: 50%; background: #D9A445}
+.w6 .hud b {color: #F4ECDA; font-weight: 800}
+.w6 .hud .t b {color: #E7B96A}
+
+.w6 .bonus {position: absolute; top: 746px; inset-inline-start: 26px; z-index: 8; height: 26px; display: inline-flex; align-items: center; gap: 5px;
+  padding: 0 11px; border-radius: 999px; font-size: 10.5px; font-weight: 800; color: #3B2A0A;
+  background: linear-gradient(180deg, #FBE3A6, #D9A445); box-shadow: 0 6px 14px rgba(217, 164, 69, .3)}
+.w6 .hintline {position: absolute; top: 714px; inset-inline: 26px; z-index: 6; text-align: center; font-size: 10px; font-weight: 600; color: #A9C8CE; line-height: 1.6}
+.w6 .hintline b {color: #E7B96A}
+
+/* ===== ترويسة العالم داخل شاشة اللعب (من الموكاب) ===== */
+body:has(.stage-stack.playing) .world-hero,
+body:has(.stage-stack.playing) .world-foot,
+body:has(.stage-stack.playing) .world-aside{display:none}
+body:has(.stage-stack.playing) .world-inner{padding-top:0}
+body:has(.stage-stack.playing) .world-bar{background:transparent;border:0;box-shadow:none;padding:8px 12px 2px;align-items:center}
+body:has(.stage-stack.playing) .world-id{text-align:center}
+body:has(.stage-stack.playing) .world-id .eyebrow{display:none}
+body:has(.stage-stack.playing) .world-id h2{font-size:13px;font-weight:700;margin:0;color:#3b3626;background:rgba(255,252,244,.86);border-radius:999px;padding:4px 13px;display:inline-block;box-shadow:0 1px 6px rgba(0,0,0,.10)}
+body:has(.stage-stack.playing) .world-back,
+body:has(.stage-stack.playing) .world-home{width:36px;height:36px;border-radius:50%;background:#fff;color:#3c4a3c;box-shadow:0 2px 8px rgba(0,0,0,.12);display:grid;place-items:center;font-size:0;padding:0;overflow:hidden}
+body:has(.stage-stack.playing) .world-home::before{content:"⌂";font-size:19px;line-height:1}
+body:has(.stage-stack.playing) .world-back svg{width:19px;height:19px}
+.mkhead{display:flex;flex-direction:column;gap:6px;padding:2px 14px 8px;text-align:right}
+.mkhead-title{background:transparent;border-radius:0;padding:0 2px;box-shadow:none}
+.mkhead-title p{margin:0;font-size:10.5px;font-weight:700;color:#9a8a68;letter-spacing:.02em}
+.mkhead-title h2{margin:1px 0 0;font-size:19px;font-weight:800;line-height:1.25;color:#33301f}
+.mkhead-title span{display:block;font-size:11.5px;color:#7d7154;line-height:1.55;margin-top:2px}
+.mkhead-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.mkchip{background:rgba(255,255,255,.94);border-radius:999px;padding:3px 9px;font-size:10.5px;color:#7a6a4c;box-shadow:0 1px 4px rgba(0,0,0,.07);white-space:nowrap}
+.mkchip b{font-size:13px;color:#2f3d2f;font-weight:800}
+.mkchip-time.urgent,.mkchip-time.urgent b{color:#b4472e}
+@media (min-width:900px){
+  .mkhead{max-width:620px;margin:0 auto;padding:6px 18px 10px}
+  .mkhead-title h2{font-size:23px}
+  .mkhead-title span{font-size:13px}
+}
+
+/* ألوان ترويسة العالم بحسب أرضية كل عالم (كما في الموكاب: النص على الخلفية مباشرة) */
+.mkhead-title p{color:#8a7a58}
+.mkhead-title h2{color:#33301f}
+.mkhead-title span{color:#7d7154}
+[data-room="workshop"] .mkhead-title p{color:#E4C98F}
+[data-room="workshop"] .mkhead-title h2{color:#FFF6E2;text-shadow:0 1px 6px rgba(0,0,0,.35)}
+[data-room="workshop"] .mkhead-title span{color:#E9D9B6}
+[data-room="cards"] .mkhead-title p{color:#E4C98F}
+[data-room="cards"] .mkhead-title h2{color:#FFF6E2;text-shadow:0 1px 6px rgba(0,0,0,.35)}
+[data-room="cards"] .mkhead-title span{color:#E9D9B6}
+[data-room="garden"] .mkhead-title p{color:#6E8452}
+[data-room="garden"] .mkhead-title h2{color:#2F4426}
+[data-room="garden"] .mkhead-title span{color:#5C7048}
+[data-room="sky"] .mkhead-title p{color:#A8D2E0}
+[data-room="sky"] .mkhead-title h2{color:#F4FBFF;text-shadow:0 1px 6px rgba(0,0,0,.30)}
+[data-room="sky"] .mkhead-title span{color:#CFE6EF}
+[data-room="meanings"] .mkhead-title p{color:#7B3B24}
+[data-room="meanings"] .mkhead-title h2{color:#4A1F12}
+[data-room="meanings"] .mkhead-title span{color:#7D4630}
+[data-room="clock"] .mkhead-title p{color:#E4C98F}
+[data-room="clock"] .mkhead-title h2{color:#FFF6E2;text-shadow:0 1px 6px rgba(0,0,0,.35)}
+[data-room="clock"] .mkhead-title span{color:#E9D9B6}
+
+/* ===== ضبط مسرح العالم على الشاشات الكبيرة ===== */
+.stage-stack.playing .mkstage{min-height:min(70vh,660px);max-height:min(74vh,700px)}
+@media (min-width:940px){
+  #stageContent{display:flex;justify-content:center}
+  .stage-stack.playing{width:100%;max-width:760px;margin-inline:auto}
+  .stage-stack.playing .mkstage{min-height:min(78vh,720px);max-height:min(78vh,720px)}
+}
+
+/* ====== العالم كامل الشاشة كما في الموكاب: الشريط والعنوان والحالة داخل اللوحة ====== */
+.phone{position:relative}
+body:has(.stage-stack.playing) .world-bar{display:none}
+body:has(.stage-stack.playing) .world-inner{padding:0}
+.stage-stack.playing .mkstage{min-height:0;max-height:none;height:auto;border-radius:0;overflow:visible;padding:0}
+.stage-stack.playing .mkstage .phone{margin:0 auto;box-shadow:none}
+.phone .nav{pointer-events:auto}
+.phone .nav .navlink{pointer-events:auto;cursor:pointer}
+@media (min-width:940px){
+  #stageContent{display:flex;justify-content:center}
+  .stage-stack.playing{width:100%;max-width:1180px;margin-inline:auto}
+  body:has(.stage-stack.playing) .world-body{display:flex;gap:22px;align-items:flex-start;justify-content:center;max-width:1180px;margin-inline:auto}
+  body:has(.stage-stack.playing) .world-content{flex:0 0 auto}
+  body:has(.stage-stack.playing) .world-aside{display:block;flex:1 1 300px;max-width:360px;margin-top:8px}
+}
+
+/* ====== أزرار الجولة ظاهرة دائمًا أسفل الشاشة دون تمرير ====== */
+body:has(.stage-stack.playing) .wactions,
+body:has(.stage-stack.playing) .solved-actions{
+  position:fixed; inset-inline:0; bottom:0; z-index:30; margin:0;
+  display:flex; gap:8px; justify-content:center; flex-wrap:wrap;
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(180deg, rgba(12,14,16,0) 0%, rgba(12,14,16,.62) 42%, rgba(12,14,16,.86) 100%);
+  pointer-events:none;
+}
+body:has(.stage-stack.playing) .wactions > *,
+body:has(.stage-stack.playing) .solved-actions > *{pointer-events:auto}
+body:has(.stage-stack.playing) .wactions .btn{box-shadow:0 4px 14px rgba(0,0,0,.35)}
+body:has(.stage-stack.playing) .solved-actions strong{color:#FFF6E2}
+@media (min-width:940px){
+  body:has(.stage-stack.playing) .wactions,
+  body:has(.stage-stack.playing) .solved-actions{inset-inline:0;left:50%;transform:translateX(-50%);max-width:640px;border-radius:16px 16px 0 0}
+}
+
+/* لا فراغ أسفل اللوحة */
+body:has(.stage-stack.playing){background:#0d0f11}
