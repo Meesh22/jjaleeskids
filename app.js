@@ -892,13 +892,16 @@
       if (!r.width) return;
       const vw = window.innerWidth, vh = window.innerHeight;
       if (vw >= 700) {
-        const kk = Math.max(0.45, Math.min(2.2, (vh - 28) / 844));
+        const kk = Math.max(0.45, Math.min(2.2, (vh - 8) / 844));
         ph.style.zoom = '1';
         ph.style.transform = `scale(${kk})`;
         ph.style.transformOrigin = 'center top';
         stage.style.height = (844 * kk) + 'px';
       } else {
-        const k = Math.max(0.35, Math.min(2.2, Math.min(vw / 390, vh / 844)));
+        const bar = document.querySelector('.wactions, .solved-actions');
+        const reserve = bar ? Math.ceil(bar.getBoundingClientRect().height) + 8 : 0;
+        const useReserve = window.innerWidth < 940 ? reserve : 0;
+        const k = Math.max(0.35, Math.min(2.2, Math.min(vw / 390, (vh - useReserve) / 844)));
         ph.style.transform = '';
         ph.style.zoom = String(k);
         stage.style.height = (844 * k) + 'px';

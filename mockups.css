@@ -331,23 +331,31 @@ body:has(.stage-stack.playing) .world-inner{padding:0}
   body:has(.stage-stack.playing) .world-aside{display:block;flex:1 1 300px;max-width:360px;margin-top:8px}
 }
 
-/* ====== أزرار الجولة ظاهرة دائمًا أسفل الشاشة دون تمرير ====== */
+
+/* ====== أزرار الجولة: شريط أسفل الشاشة على الجوال، ولوحة على يمين العالم على سطح المكتب ====== */
 body:has(.stage-stack.playing) .wactions,
 body:has(.stage-stack.playing) .solved-actions{
   position:fixed; inset-inline:0; bottom:0; z-index:30; margin:0;
   display:flex; gap:8px; justify-content:center; flex-wrap:wrap;
   padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));
-  background:linear-gradient(180deg, rgba(12,14,16,0) 0%, rgba(12,14,16,.62) 42%, rgba(12,14,16,.86) 100%);
-  pointer-events:none;
+  background:linear-gradient(180deg, rgba(10,12,14,.72), rgba(10,12,14,.94));
+  border-top:1px solid rgba(255,255,255,.10);
 }
-body:has(.stage-stack.playing) .wactions > *,
-body:has(.stage-stack.playing) .solved-actions > *{pointer-events:auto}
-body:has(.stage-stack.playing) .wactions .btn{box-shadow:0 4px 14px rgba(0,0,0,.35)}
 body:has(.stage-stack.playing) .solved-actions strong{color:#FFF6E2}
 @media (min-width:940px){
   body:has(.stage-stack.playing) .wactions,
-  body:has(.stage-stack.playing) .solved-actions{inset-inline:0;left:50%;transform:translateX(-50%);max-width:640px;border-radius:16px 16px 0 0}
+  body:has(.stage-stack.playing) .solved-actions{
+    inset-inline:auto; right:18px; top:50%; bottom:auto; transform:translateY(-50%);
+    width:250px; flex-direction:column; align-items:stretch; border-radius:16px;
+    border:1px solid rgba(255,255,255,.12); padding:14px;
+    background:rgba(18,20,22,.82); box-shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  body:has(.stage-stack.playing) .wactions .btn,
+  body:has(.stage-stack.playing) .solved-actions .btn{width:100%}
 }
 
-/* لا فراغ أسفل اللوحة */
-body:has(.stage-stack.playing){background:#0d0f11}
+/* لا شريط علوي أثناء اللعب: اللوحة تبدأ من أعلى الشاشة */
+body:has(.stage-stack.playing) .topbar{display:none}
+body:has(.stage-stack.playing) #stage{padding-top:0}
+body:has(.stage-stack.playing) .stage-stack.playing{margin-top:0}
+.stage-stack.playing .mkstage{place-items:start center}
