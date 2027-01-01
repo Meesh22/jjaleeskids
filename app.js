@@ -1199,8 +1199,34 @@
     if(['3','٣','hard','الثالث','ثالث','صعب','متقدم'].includes(t)) return 'hard';
     return 'easy';
   }
+  /* بنك الأسئلة في الشيت: السكربت يعلن دعمه للحفظ عبر capabilities، وإن لم يدعمه يبقى الحفظ المحلي كما هو. */
+  let remoteCaps = [];
+  function bankRowPayload(kind, entry){
+    const b = BANKS[kind]; if (!b) return null;
+    const row = {}; b.fields.forEach(([f]) => { row[f] = String(entry[f] == null ? '' : entry[f]); });
+    row.level = entry.level || 'easy';
+    return row;
+  }
+  async function pushBank(kind, op, entry){
+    if (!remote.url || !remoteCaps.includes('bank')) return false;
+    const row = op === 'delete' ? null : bankRowPayload(kind, entry);
+    if (op !== 'delete' && !row) return false;
+    try{
+      const res = await fetch(remoteEndpoint('saveBank'), {method:'POST', cache:'no-store', headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body: JSON.stringify({action:'saveBank', token:token(), kind, op, id:entry && entry.id || '', row})});
+      const out = await res.json();
+      if (out && out.ok){
+        if (out.row && out.row.id && entry && op !== 'delete') entry.id = out.row.id;
+        notify(op === 'delete' ? 'حُذف السؤال من الشيت.' : 'حُفظ السؤال في الشيت.');
+        return true;
+      }
+      notify(out && out.error === 'auth' ? 'انتهت جلسة المشرف. سجّل الدخول من جديد.' : 'لم يحفظ السكربت السؤال. بقي محفوظًا على هذا الجهاز.');
+    }catch{ notify('تعذّر الوصول إلى السكربت. بقي السؤال محفوظًا على هذا الجهاز.'); }
+    return false;
+  }
   function applyRemoteData(data){
     if(!data||typeof data!=='object'||data.ok===false) return false;
+    remoteCaps = Array.isArray(data.capabilities) ? data.capabilities.map(String) : [];
     let applied=false;
     Object.entries(BANKS).forEach(([k,b])=>{
       const rows=data[k];
@@ -1594,6 +1620,7 @@
       if(!validBank(selectedBank,entry)||!OLD_LEVELS.includes(entry.level))return notify('تحقق من حقول السؤال ومن تعليمات بنك الأسئلة.');
       if(name==='edit-item') state[selectedBank]=state[selectedBank].map(v=>v.id===id?entry:v);
       else {if(state[selectedBank].length>=200)return notify('وصلت إلى الحد الأقصى لهذا البنك.');state[selectedBank].push(entry);}
+      pushBank(selectedBank, name==='add-item'?'add':'edit', entry);
     } else if(name==='connect') {
       const url=val('url',600);
       if(url&&!/^https:\/\/script\.google\.com\//u.test(url)) return notify('الصق رابط script.google.com كما يظهر بعد النشر.');
@@ -1684,7 +1711,7 @@
           const g=group(id);if(!g||!confirmLocal(`حذف «${g.name}» ودرجاتها من هذا الجهاز؟`))return;
           state.groups=state.groups.filter(g=>g.id!==id);state.history=state.history.filter(h=>h.groupId!==id);
         } else if(action==='delete-game') {if(!confirmLocal('حذف المسابقة المضافة؟ ستبقى الدرجات المسجلة.'))return;state.customGames=state.customGames.filter(g=>g.id!==id);}
-        else if(action==='delete-item'&&Object.hasOwn(BANKS,selectedBank)) {if(!confirmLocal('حذف هذا المدخل من بنك الأسئلة؟'))return;state[selectedBank]=state[selectedBank].filter(item=>item.id!==id);}
+        else if(action==='delete-item'&&Object.hasOwn(BANKS,selectedBank)) {if(!confirmLocal('حذف هذا المدخل من بنك الأسئلة؟'))return;state[selectedBank]=state[selectedBank].filter(item=>item.id!==id);pushBank(selectedBank,'delete',{id});}
         else if(action==='delete-question') {if(!confirmLocal('حذف سؤال القصة؟'))return;state.questions=state.questions.filter(q=>q.id!==id);}
         else if(action==='clear-scores') {
           if(!confirmLocal('تصفير درجات جميع المجموعات من دون حذف أسمائها؟ لا يمكن التراجع عن التصفير.'))return;
