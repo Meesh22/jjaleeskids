@@ -382,7 +382,9 @@
   const setStored = (key,value) => { try { localStorage.setItem(key,value); return true; } catch { return false; } };
   const parse = text => { try { return JSON.parse(text); } catch { return null; } };
   const REMOTE_KEY = 'kid_reader_club_script_v1';
-  const emptyRemote = () => ({url:'',lastSync:0,lastOk:false,message:''});
+  /* رابط سكربت الشيت المعتمد: يكون مربوطًا افتراضيًا على كل جهاز، ويبقى تبويب «الربط» قادرًا على تغييره أو إزالته. */
+  const DEFAULT_REMOTE_URL = 'https://script.google.com/macros/s/AKfycbyxtSzUFlFJNCJDgvqT0VNkQljH-VfqlxJbr7u1Bfe7uGPOlHKsy0bLSRQkIRDuAJiq/exec';
+  const emptyRemote = () => ({url:DEFAULT_REMOTE_URL,lastSync:0,lastOk:false,message:''});
   let remote = (() => { const raw=parse(getStored(REMOTE_KEY)); return raw&&typeof raw==='object'?{...emptyRemote(),...raw}:emptyRemote(); })();
 
   function defaults() {
